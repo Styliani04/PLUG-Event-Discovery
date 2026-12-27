@@ -1,6 +1,7 @@
 'use client'
 
-import { templates, type EventItem } from "../../catalog"
+import { catalogFor, changes, details, syncUpdates, type EventNotice, type WatchState } from "../../updates"
+import { type EventItem } from "../../catalog"
 import { interestKeywordMap, normalizeLookup } from "../../features"
 import { pair, probability, styles, times } from "../../buddy"
 import buddyWeights from "../../buddyWeights.json"
@@ -232,16 +233,7 @@ const anchor = (() => {
   } catch { /* ephemeral demo */ }
   return today
 })()
-const events: EventItem[] = templates.map((item, index) => {
-  const start = new Date(anchor+"T12:00:00")
-  start.setDate(start.getDate() + (index < 27 ? Math.floor(index/3) : 1 + ((index-27)*11 % 42)))
-  return {
-    ...item,
-    dateValue: formatLocalIsoDate(start),
-    day: String(start.getDate()).padStart(2, "0"),
-    date: start.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" }),
-  }
-})
+const events = catalogFor(anchor, formatLocalIsoDate(getLocalTodayStart()))
 
 const matchesPersonNameOrUsernameSearch = (
   person: Person,
@@ -2298,6 +2290,7 @@ function ShareEventSheet({
 }
 
 function NotificationsScreen({
+  notices,
   reminders,groups,listings,
   back,
   requests,
@@ -2311,6 +2304,7 @@ function NotificationsScreen({
   openMatch,
 }: {
   back: () => void
+  notices:EventNotice[]
   reminders: EventItem[]
   listings: EventItem[]
   groups: Record<string,string[]>
@@ -2334,6 +2328,15 @@ function NotificationsScreen({
           <p>Friend updates, event invitations, and messages all live here.</p>
         </div>
         <div className="notification-list">
+          {notices.map((notice,index)=>{
+            const listing=listings.find(e=>e.id===notice.id)
+            return <button key={notice.id+":"+index} className="notification-item event-update" disabled={!listing} onClick={()=>listing && openEvent(listing)}>
+              <Icon name="info"/>
+              <div><small>Organizer update</small><strong>{notice.title}</strong>
+              {notice.lines.map(line=><p key={line}>{line}</p>)}</div>
+              {listing && <Icon name="chevron"/>}
+            </button>
+          })}
           {reminders.map(e=><button key={e.id} className="notification-item" onClick={()=>openEvent(e)}>
             <Icon name="calendar"/><div><strong>{e.title}</strong>
             <p>{e.date} · {e.time} · {e.venue}</p>
@@ -3910,9 +3913,9 @@ function CreateEvent({
       month: "short",
     }).format(value)
   }, [draft.date])
-  const publish = () => {
+  const makeListing = ():EventItem => {
     const eventDate = new Date(`${draft.date}T12:00:00`)
-    submit({
+    return {
       id: initialEvent?.id || `created-${Date.now()}`,
       title: draft.title.trim(),
       category: draft.category,
@@ -3934,7 +3937,7 @@ function CreateEvent({
       bookingUrl:externalLink(draft.bookingUrl.trim()),
       buddyDiscovery,
       dateValue: draft.date,
-    })
+    }
   }
   return (
     <div className="screen create-event-screen">
@@ -4199,10 +4202,15 @@ function CreateEvent({
                 <span><small>About</small><strong>{draft.description || "No additional details provided."}</strong></span>
               </div>
             </div>
-            <div className="publish-note">
+            {initialEvent && <section className="plan-panel">
+              <h2>Review changes</h2>
+              {changes(details(initialEvent),details(makeListing())).map(line=><p key={line}>{line}</p>)}
+              <small>Changes to the title, schedule, location, price or entry details appear in Notifications for local profiles that saved, joined or shared this event.</small>
+            </section>}
+            {!initialEvent && <div className="publish-note">
               <Icon name="spark" />
               <p><strong>You’re about to host something great.</strong>Your event will appear on your calendar and in Explore for other profiles in this browser.</p>
-            </div>
+            </div>}
           </section>
         )}
         {initialEvent && step === 1 && (
@@ -4232,7 +4240,7 @@ function CreateEvent({
             }
             setAttemptedStep(null)
             if (step < 3) setStep(step + 1)
-            else publish()
+            else submit(makeListing())
           }}
         >
           {step === 3
@@ -5118,49 +5126,34 @@ function MatchScreen({
 }
 
 function MessagesScreen({
-  matched,
-  matchUnread,
-  event,
-  person,
-  openChat,
-  contacts,
-  openFriendChat,
-  navigate,
-  sharedEvents,
-  sharedUnread,
-  matchedFirst,
+  contacts, openChat, navigate, sharedEvents, unread, messages, matchEvents,
 }: {
-  matched: boolean
-  matchUnread: boolean
-  event: EventItem
-  person: Person
-  openChat: () => void
   contacts: Person[]
-  openFriendChat: (person: Person) => void
+  openChat: (person: Person) => void
   navigate: (screen: Screen) => void
   sharedEvents: Record<string, SharedEventMessage[]>
-  sharedUnread: string[]
-  matchedFirst: boolean
+  unread: string[]
+  messages: Record<string,Message[]>
+  matchEvents: Map<string,EventItem|undefined>
 }) {
   const [searchOpen, setSearchOpen] = useState(false)
   const [query, setQuery] = useState("")
   const normalizedQuery = query.trim().toLowerCase().replace(/^@/, "")
-  const matchedVisible =
-    matched &&
-    (!normalizedQuery ||
-      `${person.name} ${person.username}`.toLowerCase().includes(normalizedQuery))
-  const filteredContacts = contacts
-    .filter((contact) => !matched || contact.id !== person.id)
-    .filter(
+  const filteredContacts = contacts.filter(
       (contact) =>
         !normalizedQuery ||
         `${contact.name} ${contact.username}`
           .toLowerCase()
           .includes(normalizedQuery),
     )
-  const hasConversations = matched || contacts.length > 0
-  const hasResults = matchedVisible || filteredContacts.length > 0
-  const latestShared = (id: string) => sharedEvents[id]?.at(-1)
+  const hasConversations = contacts.length > 0
+  const hasResults = filteredContacts.length > 0
+  const preview=(id:string)=>{
+    const message=messages[id]?.at(-1)
+    const share=sharedEvents[id]?.at(-1)
+    if(share && (!message || share.id>message.id))return {text:"Shared "+share.event.title,time:share.time}
+    return message??{text:matchEvents.has(id)?"New buddy match":"Start a conversation",time:""}
+  }
   return (
     <div className="screen messages-screen">
       <TopHeader
@@ -5217,43 +5210,13 @@ function MessagesScreen({
         )}
         {hasResults ? (
           <div className="conversation-list">
-            {matchedVisible && (
-              <button
-                className={`conversation-row ${matchedFirst ? "" : "matched-lower"}`}
-                onClick={openChat}
-              >
-                <div className="conversation-avatar">
-                  <img src={person.image} alt={person.name} />
-                  <span />
-                </div>
-                <div className="conversation-copy">
-                  <div>
-                    <strong>{person.name}</strong>
-                    <small>{latestShared(person.id)?.time || "Now"}</small>
-                  </div>
-                  <span className="conversation-event">
-                    {latestShared(person.id)?.event.title || event.title}
-                  </span>
-                  <p>
-                    {latestShared(person.id)
-                      ? "Shared an event"
-                      : "Want to meet outside The Loft around 7:40?"}
-                  </p>
-                </div>
-                {(matchUnread || sharedUnread.includes(person.id)) && <i>1</i>}
-              </button>
-            )}
             {filteredContacts.map((contact) => {
-                const latest = latestShared(contact.id)
-                const sharedEvent =
-                  events.find((item) =>
-                    personEventMap[contact.id]?.includes(item.id),
-                  ) || events[0]
+                const latest=preview(contact.id)
                 return (
                   <button
                     className="conversation-row"
                     key={contact.id}
-                    onClick={() => openFriendChat(contact)}
+                    onClick={() => openChat(contact)}
                   >
                     <div className="conversation-avatar">
                       <img src={contact.image} alt={contact.name} />
@@ -5262,18 +5225,16 @@ function MessagesScreen({
                     <div className="conversation-copy">
                       <div>
                         <strong>{contact.name}</strong>
-                        <small>{latest?.time || "New"}</small>
+                        <small>{latest.time}</small>
                       </div>
                       <span className="conversation-event">
-                        {latest?.event.title || sharedEvent.title}
+                        {matchEvents.get(contact.id)?.title || sharedEvents[contact.id]?.at(-1)?.event.title || "Friend"}
                       </span>
                       <p>
-                        {latest
-                          ? "Shared an event"
-                          : "Started a conversation from their PLUG profile."}
+                        {latest.text}
                       </p>
                     </div>
-                    {sharedUnread.includes(contact.id) && <i>1</i>}
+                    {unread.includes(contact.id) && <i>1</i>}
                   </button>
                 )
               })}
@@ -5315,6 +5276,10 @@ function MessagesScreen({
   )
 }
 
+function chatTime(){
+  return new Date().toLocaleString("en-GB",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})
+}
+
 function ChatScreen({
   person,
   event,
@@ -5341,11 +5306,15 @@ function ChatScreen({
   isMatch: boolean
 }) {
   const [text, setText] = useState("")
+  const thread=useRef<HTMLElement>(null)
+  useEffect(()=>{
+    if(thread.current)thread.current.scrollTop=thread.current.scrollHeight
+  },[messages.length,sharedEvents.length])
   const send = () => {
     if (!text.trim()) return
     setMessages([
       ...messages,
-      { id: Date.now(), text: text.trim(), mine: true, time: "Now" },
+      { id: Date.now(), text: text.trim(), mine: true, time: chatTime() },
     ])
     setText("")
   }
@@ -5401,8 +5370,7 @@ function ChatScreen({
           <Icon name="chevron" />
         </button>
       )}
-      <main className="chat-messages">
-        <span className="day-label">Today</span>
+      <main ref={thread} className="chat-messages">
         {isMatch ? (
           <div className="match-notice">
             <Icon name="heart" />
@@ -5414,7 +5382,7 @@ function ChatScreen({
             Friend conversation
           </div>
         )}
-        {messages.map((message) => (
+        {[...messages,...sharedEvents].sort((a,b)=>a.id-b.id).map(message=>"text" in message ? (
           <div
             key={message.id}
             className={`message ${message.mine ? "mine" : ""}`}
@@ -5422,20 +5390,19 @@ function ChatScreen({
             <p>{message.text}</p>
             <span>{message.time}</span>
           </div>
-        ))}
-        {sharedEvents.map((sharedMessage) => (
+        ) : (
           <button
             className="shared-event-message"
-            key={sharedMessage.id}
-            onClick={() => openEvent(sharedMessage.event)}
+            key={"share"+message.id}
+            onClick={() => openEvent(message.event)}
           >
-            <img src={sharedMessage.event.image} alt="" />
+            <img src={message.event.image} alt="" />
             <span>
               <small>Event shared in chat</small>
-              <strong>{sharedMessage.event.title}</strong>
-              <p>{sharedMessage.event.date} · {sharedMessage.event.venue}</p>
+              <strong>{message.event.title}</strong>
+              <p>{message.event.date} · {message.event.venue}</p>
             </span>
-            <time>{sharedMessage.time}</time>
+            <time>{message.time}</time>
             <Icon name="chevron" />
           </button>
         ))}
@@ -5450,6 +5417,7 @@ function ChatScreen({
           placeholder={`Message ${person.name}...`}
         />
         <button
+          aria-label="Send message"
           onClick={send}
           disabled={!text.trim()}
           style={{ backgroundColor: "var(--palette-4)" }}
@@ -5485,7 +5453,7 @@ function PublicProfile({
   const [menuOpen, setMenuOpen] = useState(false)
   const [confirmBlock, setConfirmBlock] = useState(false)
   const personEvents = events.filter((event) =>
-    personEventMap[person.id]?.includes(event.id),
+    personEventMap[person.id]?.includes(event.id.split("~")[0]),
   )
   return (
     <div className="screen public-profile-screen">
@@ -6514,7 +6482,7 @@ function EmptyState({
   )
 }
 
-function readEvents(): EventItem[] {
+function readHosted(): EventItem[] {
   const local:EventItem[]=[]
   try {
     for(const key of Object.keys(localStorage)) {
@@ -6526,13 +6494,13 @@ function readEvents(): EventItem[] {
       }
     }
   } catch { /* Local storage may be disabled. */ }
-  return [...local,...events]
+  return local
 }
 
-function readActivity(events: EventItem[], key: string, fallback: string[]): string[] {
+function readActivity(key: string, fallback: string[]): string[] {
   try {
     const ids = JSON.parse(safeGetLocalStorage(key) ?? "null")
-    return Array.isArray(ids) ? ids.filter(id => events.some(e => e.id === id)) : fallback
+    return Array.isArray(ids) ? ids.filter(id => typeof id==="string") : fallback
   } catch {
     return fallback
   }
@@ -6543,6 +6511,16 @@ function readRecord<T>(key:string):Record<string,T> {
     const data=JSON.parse(safeGetLocalStorage(key) || "{}")
     return data && typeof data==="object" && !Array.isArray(data) ? data : {}
   } catch {return {}}
+}
+
+type MatchRef = {personId:string;eventId:string;unread:boolean}
+type ShareRef = {id:number;eventId:string;time:string}
+type Conversations = {
+  messages:Record<string,Message[]>
+  shares:Record<string,ShareRef[]>
+  matches:MatchRef[]
+  order:string[]
+  processed:Record<string,string[]>
 }
 
 export default function App() {
@@ -6557,8 +6535,8 @@ function Session({resume,switchTo}:{resume:boolean;switchTo:(email:string)=>void
   const [screen, setScreen] = useState<Screen>(resume?"home":"welcome")
   const [opinions,setOpinions]=useState<Opinions>(()=>readRecord("opinions"))
   const [groups,setGroups]=useState<Record<string,string[]>>(()=>readRecord("groups"))
-  useEffect(()=>{safeSetLocalStorage("opinions",JSON.stringify(opinions))},[opinions])
-  useEffect(()=>{safeSetLocalStorage("groups",JSON.stringify(groups))},[groups])
+  useEffect(()=>{if(resume)safeSetLocalStorage("opinions",JSON.stringify(opinions))},[opinions,resume])
+  useEffect(()=>{if(resume)safeSetLocalStorage("groups",JSON.stringify(groups))},[groups,resume])
   const [now,setNow]=useState(Date.now)
   useEffect(()=>{
     const tick=()=>setNow(Date.now())
@@ -6566,51 +6544,74 @@ function Session({resume,switchTo}:{resume:boolean;switchTo:(email:string)=>void
     window.addEventListener("focus",tick)
     return ()=>{clearInterval(timer);window.removeEventListener("focus",tick)}
   },[])
-  const [eventItems, setEventItems] = useState<EventItem[]>(readEvents)
-  useEffect(() => {
-    const hosted = eventItems.filter(e => e.owner)
-    if (!safeSetLocalStorage("plug-hosted", JSON.stringify(hosted))) {
-      setToast("Storage full. Changes to hosted events may be lost on reload.")
-      window.setTimeout(() => setToast(""), 5000)
+  const [hosted,setHosted]=useState(readHosted)
+  const [stored]=useState(()=>readRecord<unknown>("conversations") as Partial<Conversations>)
+  const [matches,setMatches]=useState<MatchRef[]>(stored.matches??[])
+  const [shares,setShares]=useState<Record<string,ShareRef[]>>(()=>{
+    if(stored.shares)return stored.shares
+    const chats:Record<string,ShareRef[]>={}
+    Object.entries(groups).forEach(([eventId,ids],index)=>{
+      for(const id of ids)(chats[id]??=[]).push({eventId,id:index,time:"Group plan"})
+    })
+    return chats
+  })
+  const [selection, setSelectedEvent] = useState(events[0])
+  const today=formatLocalIsoDate(new Date(now))
+  useEffect(()=>{
+    function refresh(e:StorageEvent){
+      if(e.key?.endsWith("plug-hosted")){
+        const listings=readHosted()
+        setHosted(listings)
+        if(selection.id.startsWith("created-") && !listings.some(item=>item.id===selection.id)){
+          setScreen(current=>current==="detail"?"home":current)
+        }
+      }
     }
-  }, [eventItems])
+    window.addEventListener("storage",refresh)
+    return ()=>window.removeEventListener("storage",refresh)
+  },[selection.id])
   const [theme, setThemeState] = useState<Theme>("dark")
   const [userProfile, setUserProfile] =
     useState<UserProfile>(defaultUserProfile)
   const [blocked, setBlocked] = useState<string[]>([])
-  const [selectedEvent, setSelectedEvent] = useState(events[0])
   const [eventOrigin, setEventOrigin] = useState<Screen>("explore")
-  const [saved, setSaved] = useState(() => readActivity(eventItems, "plug-saved", []))
-  const [going, setGoing] = useState(() => readActivity(eventItems, "plug-going", namespace ? [] : [
+  const [saved, setSaved] = useState(() => readActivity("plug-saved", []))
+  const [going, setGoing] = useState(() => readActivity("plug-going", namespace ? [] : [
     "maple",
     "study-cafe",
     "market",
     "film",
   ]))
   useEffect(() => {
+    if(!resume)return
     safeSetLocalStorage("plug-saved", JSON.stringify(saved))
     safeSetLocalStorage("plug-going", JSON.stringify(going))
-  }, [saved, going])
+  }, [saved, going, resume])
   const [friends, setFriends] = useState<string[]>(["maya", "sam"])
   const [friendRequests, setFriendRequests] = useState<string[]>(["nora"])
   const [sentRequests, setSentRequests] = useState<string[]>([])
-  const [matchedPerson, setMatchedPerson] = useState<Person>(people[1])
-  const [matchedEvent, setMatchedEvent] = useState<EventItem>(events[0])
+  const [processedProfiles,setProcessedProfiles]=useState<Record<string,string[]>>(stored.processed??{})
+  const eventItems=useMemo(()=>{
+    const keep=new Set([...saved,...going,...Object.keys(groups),...Object.keys(opinions),
+      ...Object.keys(processedProfiles),...matches.map(m=>m.eventId),selection.id])
+    return [...hosted,...catalogFor(anchor,today,keep)]
+  },[hosted,today,saved,going,groups,opinions,processedProfiles,matches,selection.id])
+  const byId=useMemo(()=>new Map(eventItems.map(e=>[e.id,e])),[eventItems])
+  const selectedEvent=byId.get(selection.id)??selection
+  const latestMatch=matches.find(m=>!blocked.includes(m.personId) && byId.has(m.eventId))
+  const matchedPerson=people.find(p=>p.id===latestMatch?.personId)??people[1]
+  const matchedEvent=latestMatch?byId.get(latestMatch.eventId)!:events[0]
+  const matched=Boolean(latestMatch)
+  const sharedUnread=matches.filter(m=>m.unread && !blocked.includes(m.personId) && byId.has(m.eventId)).map(m=>m.personId)
+  const matchUnread=sharedUnread.length>0
   const [selectedPerson, setSelectedPerson] = useState<Person>(people[0])
   const [chatPerson, setChatPerson] = useState<Person>(people[1])
   const [chatIsMatch, setChatIsMatch] = useState(false)
   const [personOrigin, setPersonOrigin] = useState<Screen>("home")
-  const [matched, setMatched] = useState(false)
-  const [matchUnread, setMatchUnread] = useState(false)
-  const [messagesByPerson, setMessagesByPerson] = useState<
-    Record<string, Message[]>
-  >({ leo: initialMessages })
-  const [chatContacts, setChatContacts] = useState<string[]>(()=>Array.from(new Set(Object.values(groups).flat())))
-  const [conversationOrder, setConversationOrder] = useState<string[]>([])
-  const [sharedUnread, setSharedUnread] = useState<string[]>([])
-  const [processedProfiles, setProcessedProfiles] = useState<
-    Record<string, string[]>
-  >({})
+  const [messagesByPerson,setMessagesByPerson]=useState<Record<string,Message[]>>(
+    stored.messages??(namespace?{}:{leo:initialMessages}),
+  )
+  const [conversationOrder,setConversationOrder]=useState<string[]>(stored.order??Object.keys(shares))
   const [discoveryFilters, setDiscoveryFilters] = useState<DiscoveryFilters>({
     minAge: 18,
     maxAge: 30,
@@ -6627,14 +6628,51 @@ function Session({resume,switchTo}:{resume:boolean;switchTo:(email:string)=>void
     useState<PermissionName | null>(null)
   const pendingPermissionAction = useRef<(() => void) | null>(null)
   const [shareEvent, setShareEvent] = useState<EventItem | null>(null)
-  const [sharedEvents, setSharedEvents] = useState<Record<string, SharedEventMessage[]>>(()=>{
+  const sharedEvents=useMemo(()=>{
     const chats:Record<string,SharedEventMessage[]>={}
-    eventItems.forEach((event,index)=>{
-      for(const id of groups[event.id] || []) (chats[id]??=[]).push({event,id:index,time:"Group plan"})
-    })
+    for(const [id,items] of Object.entries(shares)){
+      chats[id]=items.flatMap(({eventId,...ref})=>{
+        const event=byId.get(eventId)
+        return event?[{...ref,event}]:[]
+      })
+    }
     return chats
-  })
+  },[shares,byId])
   const [toast, setToast] = useState("")
+  useEffect(()=>{
+    if(!resume)return
+    const data:Conversations={messages:messagesByPerson,shares,matches,order:conversationOrder,processed:processedProfiles}
+    if(!safeSetLocalStorage("conversations",JSON.stringify(data)))setToast("Browser storage unavailable. Chats may be lost on reload.")
+  },[resume,messagesByPerson,shares,matches,conversationOrder,processedProfiles])
+  const [watch,setWatch]=useState<WatchState>(()=>{
+    const data=readRecord<unknown>("event-updates")
+    return {following:(data.following as WatchState["following"])??{},notices:Array.isArray(data.notices)?data.notices:[]}
+  })
+  useEffect(()=>{
+    if(!resume)return
+    const ids=new Set([...saved,...going,...Object.keys(groups)])
+    setWatch(prev=>syncUpdates(prev,hosted,ids))
+    const exists=(id:string)=>!id.startsWith("created-")||hosted.some(e=>e.id===id)
+    if(saved.some(id=>!exists(id)))setSaved(saved.filter(exists))
+    if(going.some(id=>!exists(id)))setGoing(going.filter(exists))
+  },[hosted,saved,going,groups,resume])
+  useEffect(()=>{
+    if(!resume)return
+    if(screen==="notifications" && watch.notices.some(n=>!n.read)){
+      setWatch({...watch,notices:watch.notices.map(n=>({...n,read:true}))})
+      return
+    }
+    if(!safeSetLocalStorage("event-updates",JSON.stringify(watch)))setToast("Browser storage unavailable. Event updates may be lost.")
+  },[watch,screen,resume])
+  function saveHosted(next:EventItem[]){
+    if(!safeSetLocalStorage("plug-hosted",JSON.stringify(next.filter(e=>e.owner)))){
+      setToast("Unable to save. Check browser storage or try a smaller photo.")
+      window.setTimeout(()=>setToast(""),4000)
+      return false
+    }
+    setHosted(next)
+    return true
+  }
   const hasUserProfileUpdateRef = useRef(false)
   useEffect(() => {
     const savedTheme = safeGetLocalStorage("plug-theme")
@@ -6752,27 +6790,17 @@ function Session({resume,switchTo}:{resume:boolean;switchTo:(email:string)=>void
     kind?: "match" | "friend",
   ) => {
     if (blocked.includes(person.id)) return
-    const associatedEvent =
-      chatEvent ||
-      eventItems.find((item) =>
-        personEventMap[person.id]?.includes(item.id),
-      ) ||
-      eventItems[0]
+    const previous=matches.find(m=>m.personId===person.id && byId.has(m.eventId))
+    const associatedEvent=chatEvent || (previous && byId.get(previous.eventId)) ||
+      sharedEvents[person.id]?.at(-1)?.event || events[0]
     setChatPerson(person)
-    setChatIsMatch(
-      kind === "match" ||
-        (kind === undefined && matched && person.id === matchedPerson.id),
-    )
+    setChatIsMatch(kind==="match" || Boolean(previous))
     setSelectedEvent(associatedEvent)
-    setChatContacts((current) =>
-      current.includes(person.id) ? current : [...current, person.id],
-    )
+    setMatches(current=>current.map(m=>m.personId===person.id?{...m,unread:false}:m))
     setConversationOrder((current) => [
       person.id,
       ...current.filter((id) => id !== person.id),
     ])
-    setSharedUnread((current) => current.filter((id) => id !== person.id))
-    if (person.id === matchedPerson.id) setMatchUnread(false)
     navigate("chat")
   }
   const blockUser = (id: string) => {
@@ -6786,11 +6814,8 @@ function Session({resume,switchTo}:{resume:boolean;switchTo:(email:string)=>void
     setSentRequests((current) =>
       current.filter((personId) => personId !== id),
     )
-    setChatContacts((current) => current.filter((personId) => personId !== id))
-    if (matchedPerson.id === id) {
-      setMatched(false)
-      setMatchUnread(false)
-    }
+    setMatches(current=>current.filter(m=>m.personId!==id))
+    setConversationOrder(current=>current.filter(personId=>personId!==id))
     navigate(personOrigin === "chat" ? "messages" : personOrigin)
   }
   const unblockUser = (id: string) => {
@@ -6879,7 +6904,7 @@ function Session({resume,switchTo}:{resume:boolean;switchTo:(email:string)=>void
   const sendSharedEvent = (ids: string[]) => {
     if (!shareEvent) return
     setGroups(prev=>({...prev,[shareEvent.id]:Array.from(new Set([...(prev[shareEvent.id]||[]),...ids]))}))
-    setSharedEvents((current) => {
+    setShares((current) => {
       const next = { ...current }
       ids.forEach((id) => {
         const existing = next[id] || []
@@ -6887,14 +6912,13 @@ function Session({resume,switchTo}:{resume:boolean;switchTo:(email:string)=>void
           ...existing,
           {
             id: Date.now() + ids.indexOf(id),
-            event: shareEvent,
-            time: "Now",
+            eventId: shareEvent.id,
+            time: chatTime(),
           },
         ]
       })
       return next
     })
-    setChatContacts((current) => Array.from(new Set([...current, ...ids])))
     setConversationOrder((current) => [
       ...ids,
       ...current.filter((id) => !ids.includes(id)),
@@ -6910,10 +6934,7 @@ function Session({resume,switchTo}:{resume:boolean;switchTo:(email:string)=>void
   const friendPeople = people.filter(
     (person) => friends.includes(person.id) && !blocked.includes(person.id),
   )
-  const orderedChatContacts = [
-    ...conversationOrder,
-    ...chatContacts.filter((id) => !conversationOrder.includes(id)),
-  ]
+  const orderedChatContacts = conversationOrder
     .map((id) => people.find((person) => person.id === id))
     .filter(
       (person): person is Person =>
@@ -6921,7 +6942,6 @@ function Session({resume,switchTo}:{resume:boolean;switchTo:(email:string)=>void
     )
   const plans = eventItems.filter(e=>going.includes(e.id))
   const upcoming = plans.filter(e=>interval(e)[1]>now).sort((a,b)=>interval(a)[0]-interval(b)[0])
-  const today = useLocalTodayIso()
   const eventMatchMap = useMemo(
     () => buildEventMatchMap(namespace ? eventItems : [...eventItems,...pastEvents], userProfile, saved, going, today, opinions, now),
     [eventItems, userProfile, saved, going, today, opinions, now],
@@ -6995,6 +7015,7 @@ function Session({resume,switchTo}:{resume:boolean;switchTo:(email:string)=>void
   if (screen === "notifications")
     return themed(
       <NotificationsScreen
+        notices={watch.notices}
         reminders={upcoming}
         listings={eventItems}
         groups={groups}
@@ -7048,7 +7069,7 @@ function Session({resume,switchTo}:{resume:boolean;switchTo:(email:string)=>void
         openEvent={openEvent}
         navigate={navigate}
         share={setShareEvent}
-        hasNotifications={friendRequests.length > 0 || matchUnread || upcoming.some(e=>interval(e)[0]-now<86400000)}
+        hasNotifications={watch.notices.some(n=>!n.read) || friendRequests.length > 0 || matchUnread || upcoming.some(e=>interval(e)[0]-now<86400000)}
         unread={matchUnread}
         profile={userProfile}
       />,
@@ -7079,7 +7100,7 @@ function Session({resume,switchTo}:{resume:boolean;switchTo:(email:string)=>void
       <CreateEvent
         back={() => navigate("home")}
         submit={(event) => {
-          setEventItems((current) => [event, ...current])
+          if(!saveHosted([event,...hosted]))return
           setGoing((current) => [...current, event.id])
           setSelectedEvent(event)
           setEventOrigin("home")
@@ -7096,16 +7117,12 @@ function Session({resume,switchTo}:{resume:boolean;switchTo:(email:string)=>void
         initialEvent={selectedEvent}
         back={() => navigate("detail")}
         submit={(event) => {
-          setEventItems((current) =>
-            current.map((item) => (item.id === event.id ? event : item)),
-          )
+          if(!saveHosted(hosted.map(item=>item.id===event.id?event:item)))return
           setSelectedEvent(event)
           navigate("detail")
         }}
         onDelete={() => {
-          setEventItems((current) =>
-            current.filter((item) => item.id !== selectedEvent.id),
-          )
+          if(!saveHosted(hosted.filter(item=>item.id!==selectedEvent.id)))return
           setGoing((current) =>
             current.filter((id) => id !== selectedEvent.id),
           )
@@ -7148,11 +7165,10 @@ function Session({resume,switchTo}:{resume:boolean;switchTo:(email:string)=>void
           }))
         }
         onMatch={(person) => {
-          setMatchedPerson(person)
-          setMatchedEvent(selectedEvent)
+          setMatches(prev=>[{personId:person.id,eventId:selectedEvent.id,unread:true},
+            ...prev.filter(m=>m.personId!==person.id||m.eventId!==selectedEvent.id)])
+          setConversationOrder(prev=>[person.id,...prev.filter(id=>id!==person.id)])
           setChatPerson(person)
-          setMatched(true)
-          setMatchUnread(true)
           navigate("match")
         }}
       />,
@@ -7190,20 +7206,13 @@ function Session({resume,switchTo}:{resume:boolean;switchTo:(email:string)=>void
   if (screen === "messages")
     return themed(
       <MessagesScreen
-        matched={matched && !blocked.includes(matchedPerson.id)}
-        matchUnread={matchUnread}
-        event={matchedEvent}
-        person={matchedPerson}
-        openChat={() => startChat(matchedPerson, matchedEvent, "match")}
+        messages={messagesByPerson}
+        matchEvents={new Map(matches.slice().reverse().map(m=>[m.personId,byId.get(m.eventId)]))}
         contacts={orderedChatContacts}
-        openFriendChat={(person) => startChat(person, undefined, "friend")}
+        openChat={person=>startChat(person)}
         navigate={navigate}
         sharedEvents={sharedEvents}
-        sharedUnread={sharedUnread}
-        matchedFirst={
-          conversationOrder.length === 0 ||
-          conversationOrder[0] === matchedPerson.id
-        }
+        unread={sharedUnread}
       />,
     )
   if (screen === "public-profile")
@@ -7216,13 +7225,13 @@ function Session({resume,switchTo}:{resume:boolean;switchTo:(email:string)=>void
         declineRequest={() => declineFriendRequest(selectedPerson.id)}
         canMessage={
           friendshipStatus(selectedPerson.id) === "friends" ||
-          (matched && selectedPerson.id === matchedPerson.id)
+          (matches.some(m=>m.personId===selectedPerson.id))
         }
         message={() =>
           startChat(
             selectedPerson,
             undefined,
-            matched && selectedPerson.id === matchedPerson.id
+            matches.some(m=>m.personId===selectedPerson.id)
               ? "match"
               : "friend",
           )

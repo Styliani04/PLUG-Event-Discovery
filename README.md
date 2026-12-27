@@ -25,6 +25,13 @@ Use fictional details. PLUG keeps separate demo profiles on this device. To swit
 5. For eligible events, choose **PLUG ME IN** to see potential buddies. In **Profile → Event history**, try rating a past demo event. Your review stays private to your local profile.
 6. In **Home → Create an event**, add the entry instructions and an optional organizer link. Log into another local profile in the same browser and find the event under **All events**.
 
+### Catalog, conversations and organizer updates
+
+- **Catalog refresh.** The 187 sample listings recur in a rolling 43-day schedule. Each edition gets a distinct ID. PLUG checks the date on launch, on focus and every 30 seconds. Old saves, plans, reviews and chat references keep pointing to their original editions. Events you create keep their chosen dates and never recur automatically.
+- **Conversations.** Send a message, reload the page, log back into the same local profile and open **Matches**. Messages, shared event cards, matches, unread status, conversation order and swipe history are stored per profile. Old messages that disappeared before this version cannot be recovered.
+- **Editing.** Open a hosted event from **Profile → Upcoming**, select **Manage event** and review the changes before saving. To test alerts, first save, join or share the event from a second profile in the same browser. After editing as the creator, switch back to that second profile and open the bell. PLUG shows the previous and current title, date, time, venue, city, price, entry instructions or link for fields that changed. Opening the alert takes you to the current listing. Removed listings show a cancellation notice.
+- **Delivery.** PLUG compares the latest listing with the last version seen by that profile. Multiple edits between visits appear together. The 40 most recent organizer notices are retained locally. A profile starts tracking changes when it first opens this version and follows an event. There are no emails or remote push notifications.
+
 ## Optional developer setup
 
 To edit the source or run the checks below, use Node.js 24 and run these commands from the repository root.
@@ -85,7 +92,7 @@ Scores refresh when the profile, saves, plans, ratings or dismissals change. Mod
 
 ## 4. Interface checks and fixes
 
-Run `npm test`, `npm run lint` and `npm run build` in PLUG. Eight regression tests cover scoring, activity, eligibility, custom interests, feedback, overnight conflicts, external links and buddy preferences. Browser checks used Chromium at 390 × 844 with external images and fonts blocked.
+Run `npm test`, `npm run lint` and `npm run build` in PLUG. Eleven regression tests cover scoring, activity, eligibility, custom interests, feedback, overnight conflicts, external links, buddy preferences, catalog renewal, leap days and organizer notices. Browser checks used Chromium at 390 × 844 with external images and fonts blocked.
 
 - Restored the Vite entry page and moved quick date options onto the active Explore screen. Tonight includes starts from 18:00 today. This weekend means the remaining Saturday and Sunday of this week. The date picker compares the full local date, including year.
 - Fixed login clearing interests and categories. Verified signup, edits, ranking changes and saved events after reload.
@@ -97,7 +104,7 @@ Run `npm test`, `npm run lint` and `npm run build` in PLUG. Eight regression tes
 | Issue | What was tried and what remains |
 | --- | --- |
 | Accounts and security | Traced login and password forms and found no identity service. Labeled demo behavior, replaced the simulated Google sign-in label and removed the inactive recovery link. Credentials are not authenticated. A shared device provides no security boundary. Real login, recovery and protected storage require an identity provider and server. |
-| Local storage | Separated email-based profile storage and persisted preferences, saves, plans, groups and ratings. Published events are intentionally shared between profiles on this browser. Tested reloads and added a warning for hosted-event storage failure. Clearing site data, private browsing and quota limits can still lose changes. There is no cross-device sync. |
-| Live events and accurate distances | Anchored sample dates to the first visit so they remain stable when browser storage is available. The catalog spans 43 days and eventually runs out. Hosted events keep their chosen dates. Times use the browser’s local clock, including for distant cities. Missing end times default to two hours. Removed fabricated buddy distances and limited proximity scoring to matching locations. A live listing feed and verified coordinates are unavailable. |
+| Local storage | Separated email-based profile storage and persisted preferences, saves, plans, groups, ratings, chats, matches and organizer updates. Published events are intentionally shared between profiles on this browser. Tested reloads and added a warning for hosted-event storage failure. Clearing site data, private browsing and quota limits can still lose changes. For local HTML files, moving or renaming the file may change which storage the browser uses. There is no cross-device sync. |
+| Live events and accurate distances | Anchored sample dates to the first visit so they remain stable when browser storage is available. The sample schedule refreshes automatically using recurring fictional listings. Hosted events keep their chosen dates. Times use the browser’s local clock, including for distant cities. Missing end times default to two hours. Removed fabricated buddy distances and limited proximity scoring to matching locations. A live listing feed and verified coordinates are unavailable. |
 | Social activity | Inspected the local contact, chat and permission state. Connected buddy settings to matching, added a copyable invitation and displayed calendar reminders in the app. Candidate availability and group styles are simulated. The chat and social feed are local demos. No remote delivery service or second connected user exists. |
 | External assets | Tested with external requests blocked and added event and profile image fallbacks. Some profile images and fonts still depend on external hosts and may be unavailable offline. |

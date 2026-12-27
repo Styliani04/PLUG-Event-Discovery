@@ -102,3 +102,50 @@ test('buddy preferences influence pair ranking', () => {
       ),
   )
 })
+
+import { catalogFor, syncUpdates } from '../src/updates.ts'
+
+test('catalog renews after long gaps and retains dated history and original IDs', () => {
+  const first = catalogFor('2026-12-27', '2026-12-27')
+  const later = catalogFor('2026-12-27', '2030-07-14', ['maple', 'maple~1'])
+  assert.equal(first.length, templates.length)
+  assert.equal(later.filter((e) => e.dateValue! >= '2030-07-14').length, templates.length)
+  assert.deepEqual(
+    later.find((e) => e.id === 'maple'),
+    first[0],
+  )
+  assert.equal(later.find((e) => e.id === 'maple~1')?.dateValue, '2027-02-08')
+  assert.equal(new Set(later.map((e) => e.id)).size, later.length)
+})
+test('midnight rollover preserves active overnight events and scheduled dates', () => {
+  const old = catalogFor('2028-02-28', '2028-02-28')
+  const next = catalogFor('2028-02-28', '2028-02-29')
+  assert.equal(next.find((e) => e.id === 'rooftop')?.dateValue, '2028-02-28')
+  assert.deepEqual(
+    next.find((e) => e.id === 'market'),
+    old.find((e) => e.id === 'market'),
+  )
+  assert.equal(next.find((e) => e.id === 'maple~1')?.dateValue, '2028-04-11')
+})
+test('organizer changes are scoped to watchers and reported once, including cancellations', () => {
+  const listing = { ...events[0], id: 'created-1', price: 10 }
+  const ids = new Set([listing.id])
+  const start = syncUpdates({ following: {}, notices: [] }, [listing], ids)
+  const edited = {
+    ...listing,
+    venue: 'Hall',
+    price: 12,
+    dateValue: '2027-02-04',
+    time: '19:00–21:00',
+  }
+  const after = syncUpdates(start, [edited], ids)
+  assert.equal(after.notices.length, 1)
+  assert.equal(after.notices[0].lines.length, 4)
+  assert.ok(after.notices[0].lines.includes('Price · €10 → €12'))
+  assert.deepEqual(syncUpdates(after, [edited], ids), after)
+  assert.equal(syncUpdates(start, [edited], new Set()).notices.length, 0)
+  assert.equal(syncUpdates(start, [{ ...listing, owner: true }], new Set()).notices.length, 0)
+  const removed = syncUpdates(after, [], ids)
+  assert.equal(removed.notices.length, 2)
+  assert.deepEqual(syncUpdates(removed, [], ids), removed)
+})

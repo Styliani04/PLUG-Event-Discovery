@@ -6953,9 +6953,6 @@
 .conversation-list .conversation-row {
   order: 1;
 }
-.conversation-list .conversation-row.matched-lower {
-  order: 2;
-}
 .connection-actions {
   margin-top: 18px;
   display: grid;
@@ -8156,3 +8153,16 @@
 }
 .ranking-preferences { flex-wrap: wrap; }
 .ranking-preferences label { min-width: 115px; }
+.notification-item.event-update div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.notification-item.event-update strong {
+  display: block;
+  margin: 4px 0;
+}
+.notification-item.event-update p {
+  font-size: 13px;
+  margin-top: 5px;
+  line-height: 1.45;
+}
