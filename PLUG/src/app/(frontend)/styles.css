@@ -2174,6 +2174,7 @@
 .filter-field {
   min-width: 0;
 }
+.date-filter,
 .location-filter {
   position: relative;
   grid-column: 1 / -1;
@@ -8103,3 +8104,24 @@
 
 
 
+
+.ranking-preferences {
+  display: flex;
+  gap: 12px;
+  margin-top: 12px;
+}
+.ranking-preferences label {
+  flex: 1;
+  font-size: 13px;
+}
+.ranking-preferences select {
+  display: block;
+  width: 100%;
+  margin-top: 6px;
+  padding: 10px 6px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--cream);
+  color: var(--forest);
+  opacity: 1;
+}

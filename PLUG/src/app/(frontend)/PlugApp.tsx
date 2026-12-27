@@ -1,5 +1,8 @@
 'use client'
 
+import { templates, type EventItem } from "../../catalog"
+import { interestKeywordMap, normalizeLookup } from "../../features"
+import { buildEventMatchMap } from "../../recommend"
 import { useEffect, useMemo, useRef, useState } from "react"
 
 type Screen =
@@ -58,25 +61,6 @@ type IconName =
   | "share"
   | "user-plus"
 
-type EventItem = {
-  id: string
-  title: string
-  category: string
-  date: string
-  day: string
-  time: string
-  venue: string
-  location: string
-  price: number
-  distance: number
-  image: string
-  description: string
-  buddyCount: number
-  tag: string
-  owner?: boolean
-  dateValue?: string
-}
-
 type Person = {
   id: string
   name: string
@@ -94,6 +78,9 @@ type Person = {
 }
 
 type UserProfile = {
+  discoverable?: boolean
+  budget?: number
+  preferredTime?: string
   name: string
   username: string
   email: string
@@ -217,921 +204,30 @@ const defaultUserProfile: UserProfile = {
   primaryPhoto: defaultProfilePhoto,
 }
 
-const events: EventItem[] = [
-  {
-    id: "maple",
-    title: "The Maple Tones — Live at The Loft",
-    category: "Music",
-    date: "Thu, 4 Dec",
-    day: "04",
-    time: "20:00–22:30",
-    venue: "The Loft",
-    location: "Old Town, Riverton",
-    price: 15,
-    distance: 1.8,
-    image:
-      "https://images.unsplash.com/photo-1506157786151-b8491531f063?auto=format&fit=crop&w=1000&q=85",
-    description:
-      "An intimate indie performance at one of Riverton's best-loved small venues. Expect warm harmonies, close-up storytelling, and a relaxed crowd of curious music fans.\n\nDoors open early for a stripped-back acoustic support set and student-priced drinks. Come for the live music, stay for the post-show vinyl swap hosted by the band.",
-    buddyCount: 28,
-    tag: "Acoustic & vinyl",
-    dateValue: "2026-12-04",
-  },
-  {
-    id: "ai-buildathon",
-    title: "AI & LLM Student Buildathon",
-    category: "Tech",
-    date: "Sat, 6 Dec",
-    day: "06",
-    time: "09:30–20:00",
-    venue: "Innovation Dock",
-    location: "M4H District, Rotterdam",
-    price: 0,
-    distance: 5.1,
-    image:
-      "https://images.unsplash.com/photo-1504384308090-c894fdcc538d?auto=format&fit=crop&w=1000&q=85",
-    description:
-      "A one-day student buildathon for small teams creating practical AI and LLM prototypes around accessibility, climate action, and campus life. Mentors from local startups will help turn rough concepts into working demos.\n\nCome with a team or join one during the morning match-up. Breakfast, lunch, cloud credits, and beginner-friendly workshops are included, and no previous hackathon experience is required.",
-    buddyCount: 88,
-    tag: "Hackathon · Free",
-    dateValue: "2026-12-06",
-  },
-  {
-    id: "rooftop",
-    title: "Underground Electronic & Techno Night",
-    category: "Nightlife",
-    date: "Fri, 12 Dec",
-    day: "12",
-    time: "22:00–03:30",
-    venue: "Kraftwerk Hall",
-    location: "Kreuzberg, Berlin",
-    price: 42,
-    distance: 6.6,
-    image:
-      "https://images.unsplash.com/photo-1768006372422-54dbbf433252?auto=format&fit=crop&w=1000&q=85",
-    description:
-      "A high-energy underground electronic and techno night pairing rising student DJs with a reactive light installation inside a converted industrial hall.\n\nThe lineup moves from hypnotic melodic house to driving late-night techno, with a quieter ambient chillout room and alcohol-free craft bar open all evening. Ticket includes cloakroom access.",
-    buddyCount: 126,
-    tag: "Selling fast",
-    dateValue: "2026-12-12",
-  },
-  {
-    id: "study-cafe",
-    title: "Exam Sprint & Lo-Fi Co-Study Night",
-    category: "Career",
-    date: "Sun, 14 Dec",
-    day: "14",
-    time: "18:00–22:00",
-    venue: "Chapter House Café",
-    location: "Campus Quarter, Riverton",
-    price: 0,
-    distance: 1.4,
-    image:
-      "https://images.unsplash.com/photo-1522202176988-66273c2fd55f?auto=format&fit=crop&w=1000&q=85",
-    description:
-      "Beat finals-season procrastination with structured 45-minute Pomodoro study blocks, warm lo-fi playlists, and big communal tables packed with motivated students.\n\nFree filter coffee, herbal tea, high-speed Wi-Fi, and power strips are set up at every table. Take 15-minute stretch breaks together and reward yourself with pastries at the end.",
-    buddyCount: 41,
-    tag: "Free study hub",
-    dateValue: "2026-12-14",
-  },
-  {
-    id: "market",
-    title: "Street Food & Vinyl Night Market",
-    category: "Food",
-    date: "Thu, 18 Dec",
-    day: "18",
-    time: "17:00–23:00",
-    venue: "Riverside Yard",
-    location: "Ribeira, Porto",
-    price: 0,
-    distance: 3.4,
-    image:
-      "https://images.unsplash.com/photo-1780767571176-6e173e76593d?auto=format&fit=crop&w=1000&q=85",
-    description:
-      "A winter night market bringing together independent street-food kitchens, crate-digging vinyl stalls, local makers, and open-air DJs beneath the lights by the Douro.\n\nEntry is free, with student tasting plates available from €4. Expect Portuguese classics, vegan pop-ups, spiced hot chocolate, and long communal tables made for meeting new people.",
-    buddyCount: 74,
-    tag: "Free entry",
-    dateValue: "2026-12-18",
-  },
-  {
-    id: "indie-rooftop",
-    title: "Indie Rooftop Acoustic Session",
-    category: "Music",
-    date: "Sat, 20 Dec",
-    day: "20",
-    time: "16:30–19:30",
-    venue: "Miradouro 21",
-    location: "Alfama, Lisbon",
-    price: 12,
-    distance: 2.6,
-    image:
-      "https://images.unsplash.com/photo-1524368535928-5b5e00ddc76b?auto=format&fit=crop&w=1000&q=85",
-    description:
-      "Three emerging indie artists play stripped-back acoustic sets as the sun drops over Lisbon's tiled rooftops. The mood is close, warm, and made for discovering a new favorite song.\n\nYour ticket includes a welcome drink and access to the after-set listening lounge. Capacity is capped at 80 guests so it stays easy to mingle and chat.",
-    buddyCount: 46,
-    tag: "Golden hour favorite",
-    dateValue: "2026-12-20",
-  },
-  {
-    id: "winter-festival",
-    title: "Winter Lights & Indie Sound Festival",
-    category: "Festivals",
-    date: "Sat, 27 Dec",
-    day: "27",
-    time: "16:00–01:00",
-    venue: "Warehouse District",
-    location: "Canal Quarter, Riverton",
-    price: 55,
-    distance: 3.1,
-    image:
-      "https://images.unsplash.com/photo-1459749411175-04bf5292ceea?auto=format&fit=crop&w=1000&q=85",
-    description:
-      "Three indoor-outdoor stages of live indie bands, synth-pop acts, projection mapping, and late-night DJs taking over Riverton's historic canal warehouses between holidays.\n\nYour pass covers all three stages, interactive light rooms, and the heated street-food courtyard. Early-bird student groups save on shuttle rides home after midnight.",
-    buddyCount: 142,
-    tag: "Festival pass",
-    dateValue: "2026-12-27",
-  },
-  {
-    id: "design-jam",
-    title: "Rapid UI/UX Design Jam: Better City Life",
-    category: "Tech",
-    date: "Sat, 10 Jan",
-    day: "10",
-    time: "12:00–18:00",
-    venue: "The Tram Depot",
-    location: "De Pijp, Amsterdam",
-    price: 8,
-    distance: 4.2,
-    image:
-      "https://images.unsplash.com/photo-1517245386807-bb43f82c33c4?auto=format&fit=crop&w=1000&q=85",
-    description:
-      "A fast-paced collaborative UI/UX design sprint where mixed-skill teams rethink one everyday city experience, from late-night transit to finding quiet affordable study spaces.\n\nFacilitators guide rapid research, sketching, interactive prototyping, and a friendly final critique. Bring a laptop if you have one; snacks, markers, and starter kits are provided.",
-    buddyCount: 39,
-    tag: "Beginner friendly",
-    dateValue: "2027-01-10",
-  },
-  {
-    id: "pottery",
-    title: "Late-Night Ceramics & Espresso Workshop",
-    category: "Workshops",
-    date: "Sun, 18 Jan",
-    day: "18",
-    time: "19:00–21:30",
-    venue: "Soft Earth Studio & Café",
-    location: "Market Quarter, Riverton",
-    price: 15,
-    distance: 4.7,
-    image:
-      "https://images.unsplash.com/photo-1760018861921-43af85ea6c4f?auto=format&fit=crop&w=1000&q=85",
-    description:
-      "A relaxed evening workshop with local ceramicist Lea Moreno. Learn simple hand-building techniques and shape a stoneware mug, matcha bowl, or planter at your own pace.\n\nClay, glazing, kiln firing, and a freshly pulled espresso or oat matcha are included. No experience is needed, and finished pieces can be picked up the following week.",
-    buddyCount: 19,
-    tag: "Clay & espresso",
-    dateValue: "2027-01-18",
-  },
-  {
-    id: "film",
-    title: "Outdoor Short Film Night",
-    category: "Film",
-    date: "Fri, 23 Jan",
-    day: "23",
-    time: "20:30–23:00",
-    venue: "Juniper Courtyard",
-    location: "Riverside, Riverton",
-    price: 8,
-    distance: 5.4,
-    image:
-      "https://images.unsplash.com/photo-1762215609231-538f04f78d75?auto=format&fit=crop&w=1000&q=85",
-    description:
-      "A heated courtyard screening of bold short films from emerging student and local filmmakers, spanning indie animation, music documentaries, and experimental storytelling.\n\nGrab a wool blanket and settle in under the string lights before an informal Q&A with the directors. Fresh popcorn is included, and the café stays open until late.",
-    buddyCount: 27,
-    tag: "Unexpected find",
-    dateValue: "2027-01-23",
-  },
-  {
-    id: "startup-mixer",
-    title: "Student Startup Pitch & Coffee Mixer",
-    category: "Career",
-    date: "Fri, 30 Jan",
-    day: "30",
-    time: "17:30–20:30",
-    venue: "Foundry Coffee Lab",
-    location: "Smithfield, Dublin",
-    price: 5,
-    distance: 2.9,
-    image:
-      "https://images.unsplash.com/photo-1556761175-b413da4baf72?auto=format&fit=crop&w=1000&q=85",
-    description:
-      "Six student founders get four minutes each to pitch fresh ideas in creator tools, climate tech, campus logistics, and social impact to a supportive room.\n\nAfter the pitches, meet builders, designers, and early-career mentors over specialty coffee and pastries. The vibe is intentionally low-ego—great for first-time networkers.",
-    buddyCount: 52,
-    tag: "Founder pitch",
-    dateValue: "2027-01-30",
-  },
-  {
-    id: "yoga-park",
-    title: "Morning Park Breathwork & Flow Yoga",
-    category: "Wellness",
-    date: "Sun, 1 Feb",
-    day: "01",
-    time: "09:00–10:30",
-    venue: "Ciutadella Park",
-    location: "El Born, Barcelona",
-    price: 0,
-    distance: 3.7,
-    image:
-      "https://images.unsplash.com/photo-1506126613408-eca07ce68773?auto=format&fit=crop&w=1000&q=85",
-    description:
-      "Reset your Sunday with guided breathwork, an accessible outdoor flow yoga session, and ten minutes of quiet mindfulness beneath the palms in Ciutadella Park.\n\nAll levels are welcome and no experience or flexibility is expected. Bring a mat or beach towel and stay afterward for a free herbal tea circle with the student wellness collective.",
-    buddyCount: 31,
-    tag: "Free community session",
-    dateValue: "2027-02-01",
-  },
-  {
-    id: "dance-cypher",
-    title: "Street Dance Cypher & Open Jam",
-    category: "Sports",
-    date: "Sat, 7 Feb",
-    day: "07",
-    time: "17:00–21:00",
-    venue: "Underground Atrium",
-    location: "Southbank, London",
-    price: 7,
-    distance: 4.5,
-    image:
-      "https://images.unsplash.com/photo-1508700929628-666bc8bd84ea?auto=format&fit=crop&w=1000&q=85",
-    description:
-      "An open-floor street dance cypher featuring hip-hop, house, popping, and afrobeats grooves backed by live turntables and guest university dance crews.\n\nJump into the circle for fun 1v1 callouts or just hype up your friends from the sidelines. The first hour includes a relaxed beginner groove warm-up led by local choreographers.",
-    buddyCount: 64,
-    tag: "All styles welcome",
-    dateValue: "2027-02-07",
-  },
-  {
-    id: "comedy-karaoke",
-    title: "Open-Mic Stand-Up Comedy & Karaoke",
-    category: "Nightlife",
-    date: "Fri, 13 Feb",
-    day: "13",
-    time: "19:30–23:30",
-    venue: "The Lantern Room",
-    location: "Nørrebro, Copenhagen",
-    price: 12,
-    distance: 4.9,
-    image:
-      "https://images.unsplash.com/photo-1524178232363-1fb2b075b655?auto=format&fit=crop&w=1000&q=85",
-    description:
-      "A high-spirit social night that opens with rapid-fire student stand-up comedy sets and rolls straight into crowd-picked karaoke classics.\n\nTaking the mic is completely optional—cheering loudly is encouraged. Arrive early to grab a group table reserved specifically for solo guests and new friends.",
-    buddyCount: 67,
-    tag: "Big group energy",
-    dateValue: "2027-02-13",
-  },
-  {
-    id: "street-basketball",
-    title: "3v3 Street Basketball Tournament",
-    category: "Sports",
-    date: "Sat, 21 Feb",
-    day: "21",
-    time: "14:00–18:00",
-    venue: "West Court",
-    location: "Poblenou, Barcelona",
-    price: 5,
-    distance: 5.8,
-    image:
-      "https://images.unsplash.com/photo-1546519638-68e109498ffc?auto=format&fit=crop&w=1000&q=85",
-    description:
-      "A friendly 3v3 streetball afternoon for mixed-ability student squads, with fast half-court games, rotating brackets, and courtside beats from campus DJs.\n\nSign up as a trio or join the free-agent pool when you arrive to get matched onto a team. Entry covers court time, cold water, and post-game pizza slices.",
-    buddyCount: 43,
-    tag: "Teams forming now",
-    dateValue: "2027-02-21",
-  },
-  {
-    id: "sunset-run",
-    title: "Sunset 5K Social Run Club",
-    category: "Sports",
-    date: "Sun, 8 Mar",
-    day: "08",
-    time: "17:00–18:45",
-    venue: "East River Steps",
-    location: "Södermalm, Stockholm",
-    price: 0,
-    distance: 2.2,
-    image:
-      "https://images.unsplash.com/photo-1552674605-db6ffd4facb5?auto=format&fit=crop&w=1000&q=85",
-    description:
-      "Pick a conversational 3K jog or a social 5K loop along the waterfront, paced by friendly student run leaders and timed for golden hour over the harbor.\n\nNo one gets left behind—there is always a dedicated party-pace group. The run wraps up with guided stretching, fresh fruit, and coffee plans nearby.",
-    buddyCount: 58,
-    tag: "5K & coffee",
-    dateValue: "2027-03-08",
-  },
-  {
-    id: "analog-walk",
-    title: "Analog 35mm Street Photo Walk",
-    category: "Art",
-    date: "Sat, 14 Mar",
-    day: "14",
-    time: "13:00–16:00",
-    venue: "North Gate Photo Lab",
-    location: "Leith, Edinburgh",
-    price: 10,
-    distance: 4.4,
-    image:
-      "https://images.unsplash.com/photo-1452780212940-6f5c0d14d848?auto=format&fit=crop&w=1000&q=85",
-    description:
-      "Wander Leith's painted shopfronts, docks, and cobbled lanes with a documentary photographer sharing practical prompts on natural light, framing, and candid portraits.\n\nAny camera is welcome, from vintage SLRs to disposables and phones. The walk finishes back at the lab with a darkroom demo and discounted 35mm film processing.",
-    buddyCount: 24,
-    tag: "Creative city walk",
-    dateValue: "2027-03-14",
-  },
-  {
-    id: "sustainability-forum",
-    title: "Youth Tech & Sustainability Forum",
-    category: "Career",
-    date: "Sat, 21 Mar",
-    day: "21",
-    time: "10:30–16:00",
-    venue: "Greenhouse Forum",
-    location: "Schanzenviertel, Hamburg",
-    price: 0,
-    distance: 6.1,
-    image:
-      "https://images.unsplash.com/photo-1497366754035-f200968a6e72?auto=format&fit=crop&w=1000&q=85",
-    description:
-      "Students, civic hackers, and climate organizers gather for hands-on sessions covering clean energy software, circular campus projects, and sustainable urban mobility.\n\nThe format mixes snappy lightning talks with small roundtable workshops where everyone pitches in. Plant-based lunch is included, and top team ideas win micro-grants.",
-    buddyCount: 81,
-    tag: "Make an impact",
-    dateValue: "2027-03-21",
-  },
-  {
-    id: "coastal-hike",
-    title: "Weekend Coastal Trail Hike",
-    category: "Outdoors",
-    date: "Sat, 28 Mar",
-    day: "28",
-    time: "08:00–18:30",
-    venue: "Brighton Station Meet Point",
-    location: "North Laine, Brighton",
-    price: 25,
-    distance: 8.3,
-    image:
-      "https://images.unsplash.com/photo-1551632811-561732d1e306?auto=format&fit=crop&w=1000&q=85",
-    description:
-      "A guided student day hike along the white chalk cliffs of the Seven Sisters trail, packed with panoramic sea views, beach picnic stops, and an easygoing group pace.\n\nTicket includes return group coach transport from Brighton, an experienced trail leader, and hot drinks at the finish. Bring layered clothing, water, and sturdy sneakers.",
-    buddyCount: 36,
-    tag: "Weekend escape",
-    dateValue: "2027-03-28",
-  },
-  {
-    id: "ai-code-coffee",
-    title: "Open-Source AI & Coffee Lab",
-    category: "Tech",
-    date: "Mon, 15 Dec",
-    day: "15",
-    time: "17:30–20:30",
-    venue: "Bitcraft Commons",
-    location: "Campus Quarter, Riverton",
-    price: 0,
-    distance: 1.9,
-    image:
-      "https://images.unsplash.com/photo-1531482615713-2afd69097998?auto=format&fit=crop&w=1000&q=85",
-    description:
-      "A relaxed evening meetup for curious developers, designers, and students exploring open-weight AI models, creative coding, and side projects over freshly brewed pour-over coffee.\n\nBring your laptop for lightning demos, pair debugging, and informal tech networking. Beginner coders and non-technical builders are equally welcome.",
-    buddyCount: 54,
-    tag: "Tech & coffee",
-    dateValue: "2026-12-15",
-  },
-  {
-    id: "indie-synth-loft",
-    title: "Indie & Electronic Live Showcase",
-    category: "Music",
-    date: "Fri, 16 Jan",
-    day: "16",
-    time: "20:00–23:30",
-    venue: "Signal Works",
-    location: "Canal Quarter, Riverton",
-    price: 14,
-    distance: 2.3,
-    image:
-      "https://images.unsplash.com/photo-1492684223066-81342ee5ff30?auto=format&fit=crop&w=1000&q=85",
-    description:
-      "A double-bill live music showcase pairing guitar-driven indie bands with shimmering electronic synth sets and live visual art projections.\n\nDoors open with an indie vinyl listening bar before the main acts hit the floor. Ideal for music lovers looking for a friendly Friday crowd without club prices.",
-    buddyCount: 62,
-    tag: "Indie & electronic",
-    dateValue: "2027-01-16",
-  },
-  {
-    id: "board-game-espresso",
-    title: "Board Games, Coffee & Street Bites",
-    category: "Food",
-    date: "Sun, 25 Jan",
-    day: "25",
-    time: "15:00–19:30",
-    venue: "Roastery Yard",
-    location: "De Pijp, Amsterdam",
-    price: 6,
-    distance: 3.2,
-    image:
-      "https://images.unsplash.com/photo-1509042239860-f550ce710b93?auto=format&fit=crop&w=1000&q=85",
-    description:
-      "Grab a table for modern strategy board games, quick social party games, specialty espresso tastings, and warm street-food bao and dumplings.\n\nGame hosts teach every rulebook in five minutes so solo visitors can jump straight into a friendly table and meet new people.",
-    buddyCount: 47,
-    tag: "Games & coffee",
-    dateValue: "2027-01-25",
-  },
-  {
-    id: "late-vinyl-dj",
-    title: "Electronic Vinyl & Jazz-House Lounge",
-    category: "Nightlife",
-    date: "Sat, 31 Jan",
-    day: "31",
-    time: "21:30–02:00",
-    venue: "Velvet Vault",
-    location: "Ribeira, Porto",
-    price: 18,
-    distance: 3.6,
-    image:
-      "https://images.unsplash.com/photo-1470225620780-dba8ba36b745?auto=format&fit=crop&w=1000&q=85",
-    description:
-      "Selectors spin deep electronic music, nu-jazz, hip-hop instrumentals, and soulful house strictly on vinyl inside an intimate basement listening lounge.\n\nExpect warm analog sound, craft mocktails and cocktails, and plenty of room to dance or unwind on velvet booths with friends.",
-    buddyCount: 71,
-    tag: "Vinyl nightlife",
-    dateValue: "2027-01-31",
-  },
-  {
-    id: "urban-climb-fitness",
-    title: "Evening Bouldering, Yoga & Smoothie Social",
-    category: "Sports",
-    date: "Wed, 11 Feb",
-    day: "11",
-    time: "18:30–21:00",
-    venue: "Granite Loft",
-    location: "Old Town, Riverton",
-    price: 16,
-    distance: 2.1,
-    image:
-      "https://images.unsplash.com/photo-1571019613454-1cb2f99b2d8b?auto=format&fit=crop&w=1000&q=85",
-    description:
-      "An active midweek climbing and fitness session combining beginner-friendly bouldering routes, guided yoga mobility stretching, and a social smoothie hangout afterward.\n\nClimbing shoes are included in the entry fee, and coaches pair newcomers with relaxed climbing buddies all evening.",
-    buddyCount: 49,
-    tag: "Climb & flow",
-    dateValue: "2027-02-11",
-  },
-  {
-    id: "sunrise-photo-coffee",
-    title: "Sunrise Street Photography & Espresso Walk",
-    category: "Art",
-    date: "Sat, 28 Feb",
-    day: "28",
-    time: "08:30–11:30",
-    venue: "Atelier El Born",
-    location: "El Born, Barcelona",
-    price: 9,
-    distance: 3.5,
-    image:
-      "https://images.unsplash.com/photo-1519389950473-47ba0277781c?auto=format&fit=crop&w=1000&q=85",
-    description:
-      "Explore quiet morning alleys, golden architectural shadows, and neighborhood markets with fellow photography and visual art fans before finishing with fresh pastries and espresso.\n\nBring a mirrorless camera, 35mm film body, or smartphone—prompts cover street portraits, color storytelling, and candid motion.",
-    buddyCount: 33,
-    tag: "Photo & café",
-    dateValue: "2027-02-28",
-  },
-  {
-    id: "climate-founders-night",
-    title: "Sustainability, Startups & Impact Mixer",
-    category: "Career",
-    date: "Thu, 5 Mar",
-    day: "05",
-    time: "18:00–21:00",
-    venue: "Impact Hub",
-    location: "Kreuzberg, Berlin",
-    price: 0,
-    distance: 4.8,
-    image:
-      "https://images.unsplash.com/photo-1540575467063-178a50c2df87?auto=format&fit=crop&w=1000&q=85",
-    description:
-      "Connect with student entrepreneurs, sustainability volunteers, and tech builders working on clean mobility, zero-waste food systems, and community action.\n\nIncludes rapid two-minute community intros, open project boards looking for collaborators, and plant-based snacks.",
-    buddyCount: 77,
-    tag: "Impact & startups",
-    dateValue: "2027-03-05",
-  },
-  {
-    id: "alpine-trail-cycling",
-    title: "Coastal Trail Hike & Gravel Cycling Day",
-    category: "Outdoors",
-    date: "Thu, 19 Mar",
-    day: "19",
-    time: "09:00–16:30",
-    venue: "Harbor Trailhead",
-    location: "Södermalm, Stockholm",
-    price: 18,
-    distance: 3.9,
-    image:
-      "https://images.unsplash.com/photo-1517649763962-0c623066013b?auto=format&fit=crop&w=1000&q=85",
-    description:
-      "Choose between a scenic coastal hiking group or a social gravel cycling loop through waterfront pine forests, reuniting midday for a lakeside campfire cooking picnic.\n\nGreat for travelers, outdoor lovers, and active folks looking to unplug in nature and swap stories over hot drinks.",
-    buddyCount: 44,
-    tag: "Hike & cycle",
-    dateValue: "2027-03-19",
-  },
-]
+const pad2 = (value: number) => String(value).padStart(2, "0")
 
-const categoryPreferenceMap: Record<
-  string,
-  { categories: string[]; keywords: string[] }
-> = {
-  "Music & concerts": {
-    categories: ["Music", "Festivals"],
-    keywords: [
-      "music",
-      "indie",
-      "acoustic",
-      "concert",
-      "band",
-      "vinyl",
-      "synth",
-      "live",
-      "electronic",
-      "dj",
-    ],
-  },
-  "Sports & fitness": {
-    categories: ["Sports", "Wellness"],
-    keywords: [
-      "run",
-      "5k",
-      "basketball",
-      "dance",
-      "climb",
-      "bouldering",
-      "cycling",
-      "fitness",
-      "yoga",
-      "sport",
-    ],
-  },
-  "Tech & gaming": {
-    categories: ["Tech"],
-    keywords: [
-      "ai",
-      "llm",
-      "tech",
-      "coding",
-      "design",
-      "ui",
-      "ux",
-      "hackathon",
-      "buildathon",
-      "board game",
-      "gaming",
-      "open source",
-      "software",
-    ],
-  },
-  "Art & exhibitions": {
-    categories: ["Art", "Film"],
-    keywords: [
-      "art",
-      "photo",
-      "photography",
-      "35mm",
-      "analog",
-      "ceramics",
-      "pottery",
-      "creative",
-      "visual",
-      "darkroom",
-    ],
-  },
-  "Workshops & classes": {
-    categories: ["Workshops", "Tech", "Art"],
-    keywords: [
-      "workshop",
-      "class",
-      "hands on",
-      "learn",
-      "studio",
-      "jam",
-      "lab",
-      "demo",
-      "ceramic",
-    ],
-  },
-  "Food & drink": {
-    categories: ["Food"],
-    keywords: [
-      "food",
-      "street food",
-      "market",
-      "coffee",
-      "espresso",
-      "matcha",
-      "pastry",
-      "cooking",
-      "picnic",
-      "drink",
-      "tasting",
-    ],
-  },
-  Nightlife: {
-    categories: ["Nightlife", "Music"],
-    keywords: [
-      "night",
-      "late night",
-      "dj",
-      "techno",
-      "electronic",
-      "karaoke",
-      "comedy",
-      "vinyl",
-      "lounge",
-    ],
-  },
-  "Outdoor & adventure": {
-    categories: ["Outdoors", "Sports", "Wellness"],
-    keywords: [
-      "outdoor",
-      "hike",
-      "trail",
-      "park",
-      "coastal",
-      "cliff",
-      "cycling",
-      "nature",
-      "sunrise",
-      "sunset",
-    ],
-  },
-  Travel: {
-    categories: ["Outdoors", "Festivals"],
-    keywords: ["trail", "coastal", "escape", "walk", "city", "weekend"],
-  },
-  "Study & learning": {
-    categories: ["Career", "Workshops", "Tech"],
-    keywords: [
-      "study",
-      "co study",
-      "pomodoro",
-      "learn",
-      "forum",
-      "workshop",
-      "mentor",
-      "lab",
-    ],
-  },
-  Networking: {
-    categories: ["Career", "Tech"],
-    keywords: [
-      "mixer",
-      "founder",
-      "startup",
-      "pitch",
-      "network",
-      "mentor",
-      "meetup",
-    ],
-  },
-  "Community & causes": {
-    categories: ["Career", "Wellness", "Outdoors"],
-    keywords: [
-      "community",
-      "sustainability",
-      "climate",
-      "accessibility",
-      "circular",
-      "volunteer",
-      "impact",
-    ],
-  },
-  "Film & culture": {
-    categories: ["Film", "Art"],
-    keywords: [
-      "film",
-      "cinema",
-      "screening",
-      "documentary",
-      "animation",
-      "culture",
-      "portrait",
-    ],
-  },
-  Festivals: {
-    categories: ["Festivals", "Music"],
-    keywords: ["festival", "stages", "pass", "lineup"],
-  },
+const getLocalTodayStart = (): Date => {
+  const now = new Date()
+  return new Date(now.getFullYear(), now.getMonth(), now.getDate())
 }
 
-const interestKeywordMap: Record<string, string[]> = {
-  "Indie music": ["indie", "acoustic", "band", "vinyl", "synth", "live music"],
-  "Live music": ["live", "acoustic", "band", "showcase", "music", "festival"],
-  "Electronic music": ["electronic", "techno", "synth", "dj", "house", "vinyl"],
-  "Hip-hop & R&B": ["hip hop", "afrobeats", "cypher", "turntable", "groove"],
-  Jazz: ["jazz", "nu jazz", "listening lounge", "vinyl", "acoustic"],
-  Running: ["run", "5k", "3k", "jog", "pace"],
-  Yoga: ["yoga", "breathwork", "mindfulness", "mobility", "stretching"],
-  Climbing: ["climb", "bouldering", "granite", "routes"],
-  Football: ["streetball", "3v3", "tournament", "teams", "squads"],
-  Cycling: ["cycling", "gravel", "trail", "bike"],
-  Gaming: ["board game", "gaming", "strategy", "tabletop", "party games"],
-  "Tech meetups": [
-    "ai",
-    "llm",
-    "tech",
-    "buildathon",
-    "hackathon",
-    "coding",
-    "developers",
-    "ui",
-    "ux",
-    "open source",
-    "startup",
-  ],
-  "Board games": ["board game", "tabletop", "strategy", "rulebook"],
-  Photography: [
-    "photo",
-    "photography",
-    "35mm",
-    "analog",
-    "darkroom",
-    "camera",
-    "portrait",
-  ],
-  Film: ["film", "cinema", "screening", "documentary", "animation"],
-  Painting: ["creative", "ceramic", "workshop", "art", "visual"],
-  Pottery: ["pottery", "ceramics", "clay", "glazing", "kiln", "stoneware"],
-  Cooking: ["food", "street food", "cooking", "dumplings", "bao", "tasting", "pastry", "market"],
-  Coffee: ["coffee", "espresso", "matcha", "roastery", "cafe", "pour over"],
-  Nightlife: ["nightlife", "late night", "dj", "karaoke", "comedy", "techno", "lounge"],
-  Hiking: ["hike", "trail", "cliffs", "forest", "coastal", "outdoor"],
-  Travel: ["weekend escape", "coastal", "city", "walk", "lisbon", "porto", "barcelona"],
-  "Study groups": ["study", "co study", "pomodoro", "exam", "cafe"],
-  Networking: ["mixer", "networking", "founders", "startup", "pitch", "mentor"],
-  Volunteering: ["volunteer", "sustainability", "climate", "impact", "community"],
-  "Community events": ["community", "free", "communal", "social", "collective"],
-}
+const formatLocalIsoDate = (date: Date): string =>
+  `${date.getFullYear()}-${pad2(date.getMonth() + 1)}-${pad2(date.getDate())}`
 
-type EventMatchResult = {
-  score: number
-  percent: number
-  isRecommended: boolean
-  matchedSignals: string[]
-}
+type Matches = ReturnType<typeof buildEventMatchMap>
 
-const scoreEventForProfile = (
-  event: EventItem,
-  profile: UserProfile,
-): { rawScore: number; matchedSignals: string[] } => {
-  const searchable = normalizeLookup(
-    `${event.title} ${event.category} ${event.tag} ${event.description} ${event.venue} ${event.location}`,
-  )
-  const titleTagText = normalizeLookup(
-    `${event.title} ${event.category} ${event.tag}`,
-  )
-  const matchedSignals: string[] = []
-  let rawScore = 0
-
-  const favoriteCategories = profile.favoriteCategories || []
-  let categoryPoints = 0
-  favoriteCategories.forEach((catLabel) => {
-    const mapping = categoryPreferenceMap[catLabel]
-    if (!mapping) return
-    const directCat = mapping.categories.includes(event.category)
-    const keywordHit = mapping.keywords.some((kw) =>
-      searchable.includes(normalizeLookup(kw)),
-    )
-    if (directCat) {
-      categoryPoints += 24
-      matchedSignals.push(catLabel)
-    } else if (keywordHit) {
-      categoryPoints += 12
-      matchedSignals.push(catLabel)
-    }
-  })
-  rawScore += Math.min(categoryPoints, 34)
-
-  const resolvedInterests = (profile.interests || [])
-    .map((item) =>
-      item === "Other" ? profile.customInterest.trim() : item,
-    )
-    .filter(Boolean)
-
-  let interestMatches = 0
-  let interestPoints = 0
-  resolvedInterests.forEach((interest) => {
-    const isCustom =
-      profile.customInterest.trim() &&
-      normalizeLookup(interest) === normalizeLookup(profile.customInterest.trim())
-    const mappedKeywords = interestKeywordMap[interest]
-    const tokens = mappedKeywords
-      ? mappedKeywords
-      : normalizeLookup(interest)
-          .split(" ")
-          .filter((token) => token.length >= 2)
-
-    const inTitleOrTag = tokens.some((kw) =>
-      titleTagText.includes(normalizeLookup(kw)),
-    )
-    const inBody = tokens.some((kw) =>
-      searchable.includes(normalizeLookup(kw)),
-    )
-    if (inTitleOrTag || inBody) {
-      interestMatches += 1
-      matchedSignals.push(interest)
-      const basePts =
-        interestMatches === 1
-          ? 19
-          : interestMatches === 2
-            ? 14
-            : interestMatches === 3
-              ? 10
-              : 6
-      interestPoints += basePts + (inTitleOrTag ? 4 : 0) + (isCustom ? 7 : 0)
-    }
-  })
-  rawScore += Math.min(interestPoints, 46)
-
-  const normalizedUserLocation = normalizeLookup(profile.location || "")
-  const normalizedEventLocation = normalizeLookup(
-    `${event.location} ${event.venue}`,
-  )
-  if (
-    normalizedUserLocation &&
-    normalizedEventLocation.includes(normalizedUserLocation)
-  ) {
-    rawScore += 10
-    matchedSignals.push(profile.location)
-  } else if (event.distance <= 3.0) {
-    rawScore += 6
-  } else if (event.distance <= 5.0) {
-    rawScore += 3
+// Keep the demo schedule current while preserving event IDs and order.
+const events: EventItem[] = templates.map((item, index) => {
+  const start = new Date()
+  start.setHours(12, 0, 0, 0)
+  start.setDate(start.getDate() + Math.floor(index / 3))
+  return {
+    ...item,
+    dateValue: formatLocalIsoDate(start),
+    day: String(start.getDate()).padStart(2, "0"),
+    date: start.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" }),
   }
-
-  const vibeWords = normalizeLookup(`${profile.bio} ${profile.detail}`)
-    .split(" ")
-    .filter((word) => word.length >= 5)
-  const vibeHits = Array.from(new Set(vibeWords)).filter((word) =>
-    searchable.includes(word),
-  ).length
-  rawScore += Math.min(vibeHits * 2, 6)
-
-  if (event.price <= 15) {
-    rawScore += 2
-  }
-
-  const tieBreaker =
-    event.id.split("").reduce((sum, ch) => sum + ch.charCodeAt(0), 0) % 4
-  rawScore += tieBreaker
-
-  return { rawScore, matchedSignals: Array.from(new Set(matchedSignals)) }
-}
-
-const buildEventMatchMap = (
-  list: EventItem[],
-  profile: UserProfile,
-): Map<string, EventMatchResult> => {
-  const scored = list.map((event) => {
-    const { rawScore, matchedSignals } = scoreEventForProfile(event, profile)
-    const percent = Math.max(54, Math.min(98, Math.round(52 + rawScore * 0.5)))
-    return { event, rawScore, percent, matchedSignals }
-  })
-
-  const sorted = [...scored].sort(
-    (left, right) =>
-      right.percent - left.percent ||
-      right.rawScore - left.rawScore ||
-      right.event.buddyCount - left.event.buddyCount,
-  )
-
-  const recommendedIds = new Set<string>()
-  sorted.forEach((entry, index) => {
-    if (index < 8 && entry.percent >= 74) {
-      recommendedIds.add(entry.event.id)
-    }
-  })
-  if (recommendedIds.size < 4) {
-    sorted.slice(0, 4).forEach((entry) => {
-      if (entry.percent >= 62 || recommendedIds.size < 3) {
-        recommendedIds.add(entry.event.id)
-      }
-    })
-  }
-
-  const map = new Map<string, EventMatchResult>()
-  scored.forEach((entry) => {
-    map.set(entry.event.id, {
-      score: entry.rawScore,
-      percent: entry.percent,
-      isRecommended: recommendedIds.has(entry.event.id),
-      matchedSignals: entry.matchedSignals,
-    })
-  })
-  return map
-}
-
-const normalizeLookup = (value: string) =>
-  value
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .replace(/[^a-z0-9]+/g, " ")
-    .trim()
+})
 
 const matchesPersonNameOrUsernameSearch = (
   person: Person,
@@ -1858,16 +954,6 @@ const scorePersonForProfile = (
   }
 }
 
-const pad2 = (value: number) => String(value).padStart(2, "0")
-
-const getLocalTodayStart = (): Date => {
-  const now = new Date()
-  return new Date(now.getFullYear(), now.getMonth(), now.getDate())
-}
-
-const formatLocalIsoDate = (date: Date): string =>
-  `${date.getFullYear()}-${pad2(date.getMonth() + 1)}-${pad2(date.getDate())}`
-
 const getLocalTodayIso = (): string => formatLocalIsoDate(getLocalTodayStart())
 
 const parseIsoLocalDate = (isoDate: string): Date => {
@@ -1896,6 +982,23 @@ function useLocalTodayIso(): string {
   }, [todayIso])
 
   return todayIso
+}
+
+function matchesQuickDate(
+  filter: string,
+  date: string,
+  time: string,
+  today: Date,
+): boolean {
+  if (filter === "Tonight") {
+    return date === formatLocalIsoDate(today) && Number(time.split(":")[0]) >= 18
+  }
+  // The current week ends on Sunday, including when today is Sunday.
+  const sunday = new Date(today)
+  sunday.setDate(today.getDate() + (7 - today.getDay()) % 7)
+  const saturday = new Date(sunday)
+  saturday.setDate(sunday.getDate() - 1)
+  return date === formatLocalIsoDate(saturday) || date === formatLocalIsoDate(sunday)
 }
 
 const resolveEventIsoDate = (
@@ -2501,7 +1604,7 @@ function Welcome({
           <div>
             <small>Find a buddy</small>
             <strong>28 people want to go</strong>
-            <p>The Maple Tones · Friday</p>
+            <p>The Maple Tones · {events[0].date}</p>
           </div>
         </div>
         <div className="welcome-quote">
@@ -2575,11 +1678,13 @@ function AuthScreen({
     event.preventDefault()
     setSubmitted(true)
     if (formValid) {
+      if (!signingUp) {
+        complete({email: email.trim()})
+        return
+      }
       complete({
-        name: signingUp ? displayName.trim() : undefined,
-        username: signingUp
-          ? username.trim().replace(/^@/, "")
-          : undefined,
+        name: displayName.trim(),
+        username: username.trim().replace(/^@/, ""),
         email: email.trim(),
         profilePhoto: profilePhoto || undefined,
         age: Number(age),
@@ -2629,7 +1734,7 @@ function AuthScreen({
           </p>
         </div>
         <form className="auth-form" onSubmit={submit} noValidate>
-          <p className="required-note"><b>*</b> Required fields</p>
+          <p className="required-note">Local demo · Use fictional details and a test password. <b>*</b> Required fields</p>
           {signingUp && (
             <>
               <div className="auth-identity-row">
@@ -2709,7 +1814,7 @@ function AuthScreen({
           <label>
             <span className="auth-label-row">
               <span className="field-label">Password <b>*</b></span>
-              {!signingUp && <button type="button">Forgot password?</button>}
+              {!signingUp && <small>Demo only · Any test password</small>}
             </span>
             <span className={`auth-input ${submitted && (signingUp ? !passwordValid : !password) ? "field-error" : ""}`}>
               <Icon name="lock" size={18} />
@@ -2965,8 +2070,8 @@ function AuthScreen({
             })
           }
         >
-          <span aria-hidden="true">G</span>
-          Continue with Google
+          <Icon name="user" />
+          Continue with demo profile
         </button>
         <p className="auth-switch">
           {signingUp ? "Already on PLUG?" : "New to PLUG?"}
@@ -3038,7 +2143,7 @@ function ChangePassword({
             Account security
           </div>
           <h1>Choose a new <em>password.</em></h1>
-          <p>Use at least eight characters and keep it unique to PLUG.</p>
+          <p>Demo only. This checks the form without changing any credentials.</p>
         </div>
         <form
           className="auth-form"
@@ -3048,7 +2153,7 @@ function ChangePassword({
             if (valid) complete()
           }}
         >
-          <p className="required-note"><b>*</b> Required fields</p>
+          <p className="required-note">Local demo · Use fictional details and a test password. <b>*</b> Required fields</p>
           {fields.map((field) => (
             <label key={field.key}>
               <span className="field-label">{field.label} <b>*</b></span>
@@ -3086,7 +2191,7 @@ function ChangePassword({
               {submitted && field.error && <small>{field.error}</small>}
             </label>
           ))}
-          <Button type="submit">Update password <Icon name="check" /></Button>
+          <Button type="submit">Check form <Icon name="check" /></Button>
         </form>
       </main>
     </div>
@@ -3157,7 +2262,7 @@ function ShareEventSheet({
           <button onClick={close}><Icon name="close" /></button>
         </div>
         <div className="share-event-preview">
-          <img src={event.image} alt="" />
+          <img src={event.image} alt="" onError={handleEventImageError} />
           <span>
             <strong>{event.title}</strong>
             <p>{event.date} · {event.venue}</p>
@@ -3751,6 +2856,7 @@ function EventCard({
 }
 
 function HomeDashboard({
+  eventMatchMap,
   eventsList,
   going,
   friends,
@@ -3767,6 +2873,7 @@ function HomeDashboard({
   openEvent: (event: EventItem) => void
   navigate: (screen: Screen) => void
   share: (event: EventItem) => void
+  eventMatchMap: Matches
   hasNotifications: boolean
   unread: boolean
   profile: UserProfile
@@ -3889,6 +2996,9 @@ function HomeDashboard({
     return upcoming.length ? upcoming : eventsList
   }, [eventsList, todayStart])
 
+  const picks = activeEvents.filter(e => eventMatchMap.has(e.id))
+    .sort((a,b) => eventMatchMap.get(b.id)!.score - eventMatchMap.get(a.id)!.score)
+    .slice(0, 2)
   const friendActivity = friends.slice(0, 3).map((friend, index) => ({
     friend,
     event: activeEvents[index % activeEvents.length],
@@ -3956,7 +3066,7 @@ function HomeDashboard({
                 {visibleAttending.map((event) => (
                   <article key={event.id}>
                     <button onClick={() => openEvent(event)}>
-                      <img src={event.image} alt="" />
+                      <img src={event.image} alt="" onError={handleEventImageError} />
                       <span>
                         <small>{event.date} · {event.category}</small>
                         <strong>{event.title}</strong>
@@ -4029,16 +3139,17 @@ function HomeDashboard({
         <section className="dashboard-section">
           <div className="section-heading">
             <div>
-              <span className="home-section-label">Trending now</span>
-              <h2>Popular events</h2>
+              <span className="home-section-label">Based on your preferences</span>
+              <h2>Recommended for you</h2>
             </div>
             <button onClick={() => navigate("explore")}>Explore all</button>
           </div>
+          {!picks.length && <p>No new events available yet.</p>}
           <div className="dashboard-popular-grid">
-            {activeEvents.slice(0, 2).map((event) => (
+            {picks.map((event) => (
               <article key={event.id}>
                 <button onClick={() => openEvent(event)}>
-                  <img src={event.image} alt="" />
+                  <img src={event.image} alt="" onError={handleEventImageError} />
                   <span>{event.category}</span>
                   <h3>{event.title}</h3>
                   <p>{event.date} · {event.location.split(",")[0]}</p>
@@ -4164,7 +3275,7 @@ function HomeDashboard({
                         className="home-calendar-preview-open"
                         onClick={() => openEvent(event)}
                       >
-                        <img src={event.image} alt="" />
+                        <img src={event.image} alt="" onError={handleEventImageError} />
                         <span>
                           <strong>{event.title}</strong>
                           <small>{event.time} · {event.venue}</small>
@@ -4185,757 +3296,8 @@ function HomeDashboard({
   )
 }
 
-function Home({
-  saved,
-  going,
-  eventsList,
-  blocked,
-  friends,
-  toggleSaved,
-  friendStatus,
-  friendAction,
-  openPerson,
-  openEvent,
-  navigate,
-  unread,
-  profile,
-  resultsOnly = false,
-}: {
-  saved: string[]
-  going: string[]
-  eventsList: EventItem[]
-  blocked: string[]
-  friends: string[]
-  toggleSaved: (id: string) => void
-  friendStatus: (id: string) => FriendshipStatus
-  friendAction: (id: string) => void
-  openPerson: (person: Person) => void
-  openEvent: (event: EventItem) => void
-  navigate: (screen: Screen) => void
-  unread: boolean
-  profile: UserProfile
-  resultsOnly?: boolean
-}) {
-  const [activeVibe, setActiveVibe] = useState("All")
-  const [filterOpen, setFilterOpen] = useState(false)
-  const [search, setSearch] = useState("")
-  const [searchMode, setSearchMode] = useState<"events" | "people">("events")
-  const [homeDate, setHomeDate] = useState(
-    resultsOnly ? "Pick a date" : "Tonight",
-  )
-  const [homeArea, setHomeArea] = useState("Near me")
-  const [locationSearch, setLocationSearch] = useState("")
-  const [radius, setRadius] = useState(resultsOnly ? 50 : 10)
-  const [budgetMin, setBudgetMin] = useState(0)
-  const [budgetMax, setBudgetMax] = useState(resultsOnly ? 100 : 60)
-  const [showAll, setShowAll] = useState(false)
-  const visiblePeople = people.filter((person) => !blocked.includes(person.id))
-  const categories: { label: string; icon: IconName }[] = [
-    { label: "All", icon: "compass" },
-    { label: "Music", icon: "spark" },
-    { label: "Nightlife", icon: "clock" },
-    { label: "Festivals", icon: "ticket" },
-    { label: "Art", icon: "compass" },
-    { label: "Sports", icon: "users" },
-    { label: "Workshops", icon: "plug" },
-    { label: "Food", icon: "heart" },
-    { label: "Other", icon: "more" },
-  ]
-  const todayIso = useLocalTodayIso()
-  const todayStart = useMemo(() => parseIsoLocalDate(todayIso), [todayIso])
-  const visibleEvents = useMemo(
-    () =>
-      eventsList.filter((event) => {
-        if (isEventPast(event, todayStart)) return false
-        const query =
-          searchMode === "events" ? search.trim().toLowerCase() : ""
-        const matchesSearch =
-          !query ||
-          `${event.title} ${event.category} ${event.venue} ${event.location}`
-            .toLowerCase()
-            .includes(query)
-        const categoryAliases: Record<string, string[]> = {
-          Art: ["Film", "Art"],
-          Food: ["Food"],
-          Sports: ["Sports"],
-        }
-        const matchesCategory =
-          activeVibe === "All" ||
-          event.category === activeVibe ||
-          (categoryAliases[activeVibe] || []).includes(event.category)
-        const searchedLocation = locationSearch.trim().toLowerCase()
-        const matchesLocation =
-          homeArea === "Search"
-            ? `${event.location} ${event.venue}`
-                .toLowerCase()
-                .includes(searchedLocation)
-            : homeArea === "Near me"
-              ? event.distance <= radius
-              : event.location.includes(homeArea)
-        const matchesBudget =
-          event.price >= budgetMin && event.price <= budgetMax
-        const matchesDate =
-          homeDate === "Pick a date" ||
-          (homeDate === "Tonight"
-            ? ["maple", "rooftop"].includes(event.id)
-            : ["maple", "pottery", "market"].includes(event.id))
-        return (
-          matchesSearch &&
-          matchesCategory &&
-          matchesLocation &&
-          matchesBudget &&
-          matchesDate
-        )
-      }),
-    [
-      activeVibe,
-      search,
-      locationSearch,
-      homeArea,
-      radius,
-      budgetMin,
-      budgetMax,
-      homeDate,
-      searchMode,
-      eventsList,
-      todayStart,
-    ],
-  )
-  const featuredEvent =
-    visibleEvents[0] ||
-    eventsList.find((event) => !isEventPast(event, todayStart)) ||
-    eventsList[0]
-  const upcomingEvents = useMemo(
-    () =>
-      splitAttendingEvents(
-        eventsList.filter((event) => going.includes(event.id)),
-        todayStart,
-      ).upcoming,
-    [eventsList, going, todayStart],
-  )
-  const peopleMatches = useMemo(() => {
-    if (searchMode !== "people") return []
-    const query = search.trim().toLowerCase()
-    const filtered = people.filter((person) => {
-      if (blocked.includes(person.id)) return false
-      if (!query && friendStatus(person.id) !== "none") return false
-      const resolvedInterests = personInterests(person)
-      return (
-        !query ||
-        `${person.name} @${person.username} ${person.location} ${person.bio} ${resolvedInterests.join(" ")} ${person.favoriteCategories.join(" ")}`
-          .toLowerCase()
-          .includes(query)
-      )
-    })
-    return filtered
-      .map((person) => ({
-        person,
-        match: scorePersonForProfile(
-          person,
-          profile,
-          going,
-          saved,
-          friends,
-          eventsList,
-        ),
-      }))
-      .sort(
-        (left, right) =>
-          right.match.score - left.match.score ||
-          left.person.name.localeCompare(right.person.name),
-      )
-  }, [
-    searchMode,
-    search,
-    blocked,
-    friends,
-    friendStatus,
-    profile,
-    going,
-    saved,
-    eventsList,
-  ])
-  const revealAll = () => {
-    setShowAll(true)
-    window.setTimeout(
-      () =>
-        document
-          .getElementById("home-results")
-          ?.scrollIntoView({ behavior: "smooth", block: "start" }),
-      50,
-    )
-  }
-  const submitSearch = () => {
-    if (searchMode === "events" && search.trim()) revealAll()
-  }
-  return (
-    <div className="screen home-screen">
-      <header className="home-header">
-        <Logo />
-        <div className="home-actions">
-          <button
-            className="notification-button"
-            onClick={() => navigate("notifications")}
-            aria-label="Notifications"
-          >
-            <Icon name="bell" />
-            <i />
-          </button>
-          <button
-            className="avatar-button"
-            onClick={() => navigate("profile")}
-            aria-label="Open profile"
-          >
-            {profile.primaryPhoto ? (
-              <img src={profile.primaryPhoto} alt="" />
-            ) : (
-              profileInitials(profile.name)
-            )}
-          </button>
-        </div>
-      </header>
-      <main>
-        <section className="home-intro">
-          <span>Hey, {profile.name.split(" ")[0]}</span>
-          <h1>
-            Ready to make
-            <br />some <em>plans?</em>
-          </h1>
-        </section>
-        <div className="native-search">
-          <Icon name="search" />
-          <input
-            value={search}
-            onChange={(event) => setSearch(event.target.value)}
-            onKeyDown={(event) => {
-              if (event.key === "Enter") submitSearch()
-            }}
-            placeholder={
-              searchMode === "events"
-                ? "Search events, artists or venues"
-                : "Search people by name or interests"
-            }
-          />
-          <button onClick={() => setFilterOpen(true)} aria-label="Open filters">
-            <Icon name="tune" size={17} />
-          </button>
-        </div>
-        <div className="search-mode-toggle">
-          <button
-            className={searchMode === "events" ? "active" : ""}
-            onClick={() => {
-              setSearchMode("events")
-              setSearch("")
-            }}
-          >
-            <Icon name="ticket" size={14} />
-            Events
-          </button>
-          <button
-            className={searchMode === "people" ? "active" : ""}
-            onClick={() => {
-              setSearchMode("people")
-              setSearch("")
-            }}
-          >
-            <Icon name="users" size={14} />
-            People
-          </button>
-        </div>
-        {searchMode === "people" && peopleMatches.length > 0 && (
-          <section className="people-search-results">
-            <div className="people-search-heading">
-              <span>{search.trim() ? "People on PLUG" : "Suggested for you"}</span>
-              <small>{peopleMatches.length} found</small>
-            </div>
-            {peopleMatches.map(({ person, match }) => {
-              const status = friendStatus(person.id)
-              const resolvedInterests = personInterests(person)
-              return (
-                <div className="people-search-row" key={person.id}>
-                  <button
-                    className="people-result-avatar"
-                    onClick={() => openPerson(person)}
-                  >
-                    <img src={person.image} alt={person.name} />
-                  </button>
-                  <button
-                    className="people-result-copy"
-                    onClick={() => openPerson(person)}
-                  >
-                    <strong>{person.name}, {person.age}</strong>
-                    <small className="people-result-username">@{person.username} · {person.location}</small>
-                    <p>
-                      {match.score > 0
-                        ? match.matchReason
-                        : resolvedInterests.slice(0, 2).join(" · ")}
-                    </p>
-                  </button>
-                  <button
-                    className={status !== "none" ? "friends" : ""}
-                    onClick={() => friendAction(person.id)}
-                  >
-                    <Icon
-                      name={status === "friends" ? "check" : "user-plus"}
-                      size={13}
-                    />
-                    {status === "friends"
-                      ? "Friends"
-                      : status === "sent"
-                        ? "Request Sent"
-                        : status === "incoming"
-                          ? "Accept"
-                          : "Add Friend"}
-                  </button>
-                </div>
-              )
-            })}
-          </section>
-        )}
-        {searchMode === "people" && search.trim() && peopleMatches.length === 0 && (
-          <div className="people-search-empty">
-            <Icon name="search" />
-            <strong>No people found</strong>
-            <p>Try another name or interest.</p>
-          </div>
-        )}
-        <section className="vibe-section">
-          <div className="section-heading">
-            <h2>Explore vibes</h2>
-            <button onClick={() => navigate("explore")}>See all</button>
-          </div>
-          <div className="vibe-scroll">
-            {categories.map((category) => (
-              <button
-                key={category.label}
-                className={activeVibe === category.label ? "active" : ""}
-                onClick={() => {
-                  setActiveVibe(category.label)
-                  setShowAll(true)
-                }}
-              >
-                <span><Icon name={category.icon} size={17} /></span>
-                {category.label}
-              </button>
-            ))}
-          </div>
-        </section>
-        {!resultsOnly && (
-          <section className="home-upcoming">
-            <div className="section-heading">
-              <div>
-                <span className="home-section-label">Plans you've locked in</span>
-                <h2>Your upcoming events</h2>
-              </div>
-              {upcomingEvents.length > 0 && (
-                <button onClick={() => navigate("profile")}>View plans</button>
-              )}
-            </div>
-            {upcomingEvents.length ? (
-              <div className="upcoming-scroll">
-                {upcomingEvents.map((event) => (
-                  <article key={event.id} onClick={() => openEvent(event)}>
-                    <img src={event.image} alt={event.title} />
-                    <div>
-                      <span>
-                        <Icon name="check" size={12} />
-                        You're going
-                      </span>
-                      <h3>{event.title}</h3>
-                      <p>{event.date} · {event.venue}</p>
-                    </div>
-                    <Icon name="chevron" />
-                  </article>
-                ))}
-              </div>
-            ) : (
-              <button
-                className="upcoming-empty"
-                onClick={() => navigate("explore")}
-              >
-                <span><Icon name="calendar" /></span>
-                <div>
-                  <strong>No plans locked in yet</strong>
-                  <p>Find an event and tap “I'm going” to add it here.</p>
-                </div>
-                <Icon name="chevron" />
-              </button>
-            )}
-            <button
-              className="host-event-callout"
-              onClick={() => navigate("create-event")}
-            >
-              <span><Icon name="plus" /></span>
-              <div>
-                <strong>Create your own event</strong>
-                <p>Have a plan in mind? Bring your people together.</p>
-              </div>
-              <Icon name="chevron" />
-            </button>
-          </section>
-        )}
-        {!resultsOnly && <section className="featured-section">
-          <div className="section-heading">
-            <div>
-              <span className="home-section-label">Your main character moment</span>
-              <h2>Picked for tonight</h2>
-            </div>
-            <button onClick={() => navigate("explore")}>See all</button>
-          </div>
-          <article
-            className="hero-event"
-            onClick={() => openEvent(featuredEvent)}
-          >
-            <img src={featuredEvent.image} alt={featuredEvent.title} />
-            <div className="hero-event-shade" />
-            <div className="hero-event-top">
-              <span>
-                <Icon name="spark" size={13} />
-                Picked for you
-              </span>
-              <button
-                className={saved.includes(featuredEvent.id) ? "saved" : ""}
-                onClick={(event) => {
-                  event.stopPropagation()
-                  toggleSaved(featuredEvent.id)
-                }}
-              >
-                <Icon name="heart" size={18} />
-              </button>
-            </div>
-            <div className="hero-event-copy">
-              <span>{featuredEvent.date} · {featuredEvent.time.split("–")[0]}</span>
-              <h2>{featuredEvent.title}</h2>
-              <p>
-                <Icon name="pin" size={14} />
-                {featuredEvent.venue}, {featuredEvent.location.split(",")[0]}
-              </p>
-              <div>
-                <span className="hero-price">
-                  {featuredEvent.price === 0 ? "Free" : `€${featuredEvent.price}`}
-                </span>
-                <span className="hero-people">
-                  <span className="tiny-faces">
-                    {visiblePeople.slice(0, 3).map((person) => (
-                      <span
-                        key={person.id}
-                        className="masked-avatar hero-tiny-avatar"
-                        aria-hidden="true"
-                      >
-                        {profileInitials(person.name)}
-                      </span>
-                    ))}
-                  </span>
-                  {visiblePeople.slice(0, 2).map((person) => person.name).join(", ")}
-                  {" "}+{Math.max(featuredEvent.buddyCount - 2, 1)} are going
-                </span>
-              </div>
-            </div>
-          </article>
-        </section>}
-        {!resultsOnly && <section className="for-you-section">
-          <div className="section-heading">
-            <div>
-              <span className="home-section-label">The algorithm gets you</span>
-              <h2>Recommended for You</h2>
-            </div>
-            <button onClick={() => navigate("explore")}>See all</button>
-          </div>
-          <div className="recommend-scroll">
-            {eventsList
-              .filter((event) => event.id !== featuredEvent.id)
-              .map((event) => ({
-                event,
-                match: buildEventMatchMap(eventsList, profile).get(event.id),
-              }))
-              .sort(
-                (left, right) =>
-                  (right.match?.percent ?? 0) - (left.match?.percent ?? 0),
-              )
-              .slice(0, 3)
-              .map(({ event, match }) => (
-                <article key={event.id} onClick={() => openEvent(event)}>
-                  <div className="recommend-image">
-                    <img
-                      src={event.image}
-                      alt={event.title}
-                      onError={handleEventImageError}
-                    />
-                    <span>{event.category}</span>
-                    <button
-                      className={saved.includes(event.id) ? "saved" : ""}
-                      onClick={(click) => {
-                        click.stopPropagation()
-                        toggleSaved(event.id)
-                      }}
-                    >
-                      <Icon name="heart" size={16} />
-                    </button>
-                  </div>
-                  <div className="recommend-copy">
-                    <span className="reason-label">
-                      <Icon name="spark" size={11} />
-                      {match?.matchedSignals.length
-                        ? `${match.percent}% match · ${match.matchedSignals[0]}`
-                        : `${match?.percent ?? 80}% match`}
-                    </span>
-                    <h3>{event.title}</h3>
-                    <p>{event.date} · {event.location.split(",")[0]}</p>
-                    <strong>{event.price === 0 ? "Free" : `€${event.price}`}</strong>
-                  </div>
-                  <FriendAttendance event={event} compact />
-                </article>
-              ))}
-          </div>
-        </section>}
-        {!resultsOnly && <section className="popular-section">
-          <div className="section-heading">
-            <div>
-              <span className="home-section-label">Everyone's talking about</span>
-              <h2>Popular this week</h2>
-            </div>
-            <button onClick={() => navigate("explore")}>View all</button>
-          </div>
-          <div className="weekly-list">
-            {(visibleEvents.length ? visibleEvents : eventsList)
-              .slice(-2)
-              .map((event, index) => (
-              <article key={event.id} onClick={() => openEvent(event)}>
-                <span className="trend-number">0{index + 1}</span>
-                <img src={event.image} alt={event.title} />
-                <div>
-                  <span>{event.category}</span>
-                  <h3>{event.title}</h3>
-                  <p>{event.date} · {event.venue}</p>
-                </div>
-                <Icon name="chevron" />
-              </article>
-              ))}
-          </div>
-        </section>}
-        {(showAll || resultsOnly) && (
-          <section className="home-results" id="home-results">
-            <div className="section-heading">
-              <div>
-                <span className="home-section-label">Your current filters</span>
-                <h2>All matching events</h2>
-              </div>
-              <button
-                onClick={() => {
-                  setActiveVibe("All")
-                  setSearch("")
-                  setLocationSearch("")
-                  setHomeArea("Near me")
-                  setRadius(10)
-                  setHomeDate("Pick a date")
-                  setBudgetMin(0)
-                  setBudgetMax(100)
-                }}
-              >
-                Reset
-              </button>
-            </div>
-            {visibleEvents.length ? (
-              visibleEvents.map((event) => (
-                <EventCard
-                  key={event.id}
-                  event={event}
-                  saved={saved.includes(event.id)}
-                  onSave={() => toggleSaved(event.id)}
-                  onOpen={() => openEvent(event)}
-                />
-              ))
-            ) : (
-              <EmptyState
-                icon="search"
-                title="No events match yet"
-                text="Try widening your radius, budget, or choosing another vibe."
-              />
-            )}
-          </section>
-        )}
-        {!resultsOnly && <section className="people-promo">
-          <div className="promo-orbits">
-            {visiblePeople.slice(0, 3).map((person) => (
-              <span
-                key={person.id}
-                className="masked-avatar promo-orbit-avatar"
-                aria-hidden="true"
-              >
-                {profileInitials(person.name)}
-              </span>
-            ))}
-          </div>
-          <div>
-            <span className="home-section-label">PLUG into your people</span>
-            <h2>Don't go alone.</h2>
-            <p>
-              Your next favorite memory might start with someone you haven't met yet.
-            </p>
-            <Button onClick={() => navigate("explore")}>
-              Find your people <Icon name="chevron" size={16} />
-            </Button>
-          </div>
-        </section>}
-      </main>
-      {filterOpen && (
-        <div className="sheet-layer" onClick={() => setFilterOpen(false)}>
-          <section
-            className="filter-sheet"
-            onClick={(event) => event.stopPropagation()}
-          >
-            <span className="sheet-handle" />
-            <div className="sheet-heading">
-              <div>
-                <small>Make it your night</small>
-                <h2>Quick filters</h2>
-              </div>
-              <button onClick={() => setFilterOpen(false)}>
-                <Icon name="close" />
-              </button>
-            </div>
-            <label>
-              When
-              <div className="sheet-options">
-                {["Tonight", "This weekend", "Pick a date"].map((option) => (
-                  <button
-                    key={option}
-                    className={homeDate === option ? "active" : ""}
-                    onClick={() => setHomeDate(option)}
-                  >
-                    {option}
-                  </button>
-                ))}
-              </div>
-            </label>
-            <label>
-              Where
-              <div className="location-search">
-                <Icon name="search" size={17} />
-                <input
-                  value={locationSearch}
-                  onChange={(event) => {
-                    setLocationSearch(event.target.value)
-                    if (event.target.value) setHomeArea("Search")
-                  }}
-                  placeholder="Search city, area or venue"
-                />
-                {locationSearch && (
-                  <button
-                    onClick={() => {
-                      setLocationSearch("")
-                      setHomeArea("Near me")
-                    }}
-                    aria-label="Clear location"
-                  >
-                    <Icon name="close" size={15} />
-                  </button>
-                )}
-              </div>
-              <div className="sheet-options">
-                {["Near me", "Old Town", "Riverside"].map((option) => (
-                  <button
-                    key={option}
-                    className={homeArea === option ? "active" : ""}
-                    onClick={() => setHomeArea(option)}
-                  >
-                    {option}
-                  </button>
-                ))}
-              </div>
-              {homeArea === "Near me" && (
-                <div className="range-control">
-                  <div>
-                    <span>Search radius</span>
-                    <strong>{radius} km</strong>
-                  </div>
-                  <input
-                    type="range"
-                    min="1"
-                    max="50"
-                    value={radius}
-                    onChange={(event) => setRadius(Number(event.target.value))}
-                    aria-label="Search radius in kilometers"
-                  />
-                  <div className="range-ends">
-                    <span>1 km</span>
-                    <span>50 km</span>
-                  </div>
-                </div>
-              )}
-            </label>
-            <label>
-              Budget
-              <div className="budget-summary">
-                <span>Your range</span>
-                <strong>
-                  €{budgetMin} — {budgetMax === 100 ? "€100+" : `€${budgetMax}`}
-                </strong>
-              </div>
-              <div className="budget-ranges">
-                <div className="range-control">
-                  <div>
-                    <span>Minimum</span>
-                    <strong>€{budgetMin}</strong>
-                  </div>
-                  <input
-                    type="range"
-                    min="0"
-                    max="100"
-                    step="5"
-                    value={budgetMin}
-                    onChange={(event) =>
-                      setBudgetMin(
-                        Math.min(Number(event.target.value), budgetMax),
-                      )
-                    }
-                    aria-label="Minimum event budget"
-                  />
-                </div>
-                <div className="range-control">
-                  <div>
-                    <span>Maximum</span>
-                    <strong>
-                      {budgetMax === 100 ? "€100+" : `€${budgetMax}`}
-                    </strong>
-                  </div>
-                  <input
-                    type="range"
-                    min="0"
-                    max="100"
-                    step="5"
-                    value={budgetMax}
-                    onChange={(event) =>
-                      setBudgetMax(
-                        Math.max(Number(event.target.value), budgetMin),
-                      )
-                    }
-                    aria-label="Maximum event budget"
-                  />
-                </div>
-              </div>
-            </label>
-            <Button
-              onClick={() => {
-                setFilterOpen(false)
-                revealAll()
-              }}
-            >
-              Show events <Icon name="chevron" />
-            </Button>
-          </section>
-        </div>
-      )}
-      <BottomNav
-        active={resultsOnly ? "explore" : "home"}
-        navigate={navigate}
-        unread={unread}
-      />
-    </div>
-  )
-}
-
 function Explore({
+  eventMatchMap,
   saved,
   going,
   toggleSaved,
@@ -4955,6 +3317,7 @@ function Explore({
   unread: boolean
   share: (event: EventItem) => void
   profile: UserProfile
+  eventMatchMap: Matches
 }) {
   const [query, setQuery] = useState("")
   const [category, setCategory] = useState("All")
@@ -4974,7 +3337,7 @@ function Explore({
   const availableEvents = useMemo(
     () =>
       eventsList.filter(
-        (event) => !going.includes(event.id) && !isEventPast(event, todayStart),
+        (event) => !event.owner && !going.includes(event.id) && !isEventPast(event, todayStart),
       ),
     [eventsList, going, todayStart],
   )
@@ -5042,13 +3405,6 @@ function Explore({
     }
     return locationSuggestions[0]
   }, [locationOptions, locationSuggestions, selectedLocation])
-  const pickedDateLabel = useMemo(() => {
-    if (!pickedDate) return ""
-    return new Intl.DateTimeFormat("en-GB", {
-      day: "numeric",
-      month: "short",
-    }).format(new Date(`${pickedDate}T12:00:00`))
-  }, [pickedDate])
   const activeFilterCount =
     Number(Boolean(dateQuery || pickedDate)) +
     Number(Boolean(locationQuery)) +
@@ -5057,10 +3413,6 @@ function Explore({
     activeFilterCount > 0
   const hasActiveDiscoveryInputs =
     Boolean(query.trim()) || category !== "All" || hasAdvancedFilters
-  const eventMatchMap = useMemo(
-    () => buildEventMatchMap(availableEvents, profile),
-    [availableEvents, profile],
-  )
   const clearFilters = () => {
     setDateQuery("")
     setPickedDate("")
@@ -5073,10 +3425,6 @@ function Explore({
     setCategory("All")
     setFeedMode("recommended")
   }
-
-  useEffect(() => {
-    setFeedMode(hasActiveDiscoveryInputs ? "all" : "recommended")
-  }, [hasActiveDiscoveryInputs])
 
   useEffect(() => {
     if (!filtersOpen) return
@@ -5121,7 +3469,7 @@ function Explore({
 
   const filtered = useMemo(() => {
     const baseList =
-      feedMode === "recommended" && !hasActiveDiscoveryInputs
+      feedMode === "recommended"
         ? rankedAvailableEvents
         : availableEvents
     const matching = baseList.filter((event) => {
@@ -5140,13 +3488,12 @@ function Explore({
         `${event.date} ${event.dateValue || ""}`,
       )
       const dateQueryTokens = dateFilterTokens(dateQuery, true)
-      const pickedDateTokens = dateFilterTokens(pickedDateLabel)
-      const matchesDate =
-        (!dateQueryTokens.length && !pickedDateTokens.length) ||
-        (dateQueryTokens.length > 0 &&
-          dateQueryTokens.every((token) => eventDateTokens.includes(token))) ||
-        (pickedDateTokens.length > 0 &&
-          pickedDateTokens.every((token) => eventDateTokens.includes(token)))
+      const iso = resolveEventIsoDate(event, todayStart)
+      const matchesDate = pickedDate
+        ? iso === pickedDate
+        : dateQuery === "Tonight" || dateQuery === "This weekend"
+          ? matchesQuickDate(dateQuery, iso, event.time, todayStart)
+          : dateQueryTokens.every(token => eventDateTokens.includes(token))
       return (
         matchesSearch &&
         matchesCategory &&
@@ -5155,13 +3502,7 @@ function Explore({
         matchesDate
       )
     })
-    return hasActiveDiscoveryInputs
-      ? [...matching].sort(
-          (left, right) =>
-            (eventMatchMap.get(right.id)?.percent ?? 0) -
-            (eventMatchMap.get(left.id)?.percent ?? 0),
-        )
-      : matching
+    return matching
   }, [
     query,
     category,
@@ -5170,12 +3511,11 @@ function Explore({
     locationQuery,
     selectedLocationOption,
     dateQuery,
-    pickedDateLabel,
+    pickedDate,
+    todayStart,
     availableEvents,
     rankedAvailableEvents,
     feedMode,
-    hasActiveDiscoveryInputs,
-    eventMatchMap,
   ])
   return (
     <div className="screen explore">
@@ -5253,6 +3593,18 @@ function Explore({
           </div>
           <div className="filter-field date-filter">
             <span className="filter-label">Date</span>
+            <div className="sheet-options">
+              {["Tonight", "This weekend"].map(option => (
+                <button key={option} aria-pressed={dateQuery === option}
+                  className={dateQuery === option ? "active" : ""}
+                  onClick={() => {
+                    setPickedDate("")
+                    setDateQuery(dateQuery === option ? "" : option)
+                  }}>
+                  {option}
+                </button>
+              ))}
+            </div>
             <div className="filter-input-row">
               <input
                 value={dateQuery}
@@ -5277,6 +3629,7 @@ function Explore({
             </div>
             <input
               className="date-picker"
+              min={todayIso}
               type="date"
               value={pickedDate}
               onChange={(event) => {
@@ -5394,12 +3747,6 @@ function Explore({
           className={feedMode === "recommended" ? "active" : ""}
           onClick={() => setFeedMode("recommended")}
           aria-pressed={feedMode === "recommended"}
-          disabled={hasActiveDiscoveryInputs}
-          title={
-            hasActiveDiscoveryInputs
-              ? "Clear search and filters to return to Recommended"
-              : undefined
-          }
         >
           <span className="feed-toggle-icon"><Icon name="spark" size={17} /></span>
           <span>
@@ -5448,7 +3795,7 @@ function Explore({
           <div className="recommended-feature-strip">
             <span><Icon name="spark" size={17} /></span>
             <div>
-              <small>Your top match</small>
+              <small>Top match · simulated model</small>
               <strong>Recommended for you</strong>
               <p>
                 {featuredMatch?.matchedSignals.length
@@ -5456,7 +3803,7 @@ function Explore({
                   : "Based on your interests, categories, and location."}
               </p>
             </div>
-            <b>{featuredMatch?.percent ?? 88}% match</b>
+            <b>{featuredMatch?.percent}% match</b>
           </div>
           <EventCard
             featured
@@ -5559,7 +3906,7 @@ function CreateEvent({
   const [step, setStep] = useState(1)
   const [attemptedStep, setAttemptedStep] = useState<number | null>(null)
   const [confirmDelete, setConfirmDelete] = useState(false)
-  const [buddyDiscovery, setBuddyDiscovery] = useState(true)
+  const [buddyDiscovery, setBuddyDiscovery] = useState(initialEvent?.buddyDiscovery ?? true)
   const [draft, setDraft] = useState<EventDraft>({
     title: initialEvent?.title || "",
     category: initialEvent?.category || "Music",
@@ -5587,8 +3934,10 @@ function CreateEvent({
       imageInput.current.click()
     })
   }
+  const today = useLocalTodayIso()
+  const validDate = draft.date >= today
   const basicsReady =
-    draft.title.trim() && draft.category && draft.date && draft.startTime
+    draft.title.trim() && draft.category && validDate && draft.startTime
   const priceValid = draft.price !== "" && Number(draft.price) >= 0
   const detailsReady =
     draft.venue.trim() && draft.location.trim() && priceValid
@@ -5621,6 +3970,7 @@ function CreateEvent({
       buddyCount: 1,
       tag: "Just added",
       owner: true,
+      buddyDiscovery,
       dateValue: draft.date,
     })
   }
@@ -5668,7 +4018,7 @@ function CreateEvent({
 
         {step === 1 && (
           <section className="create-form">
-            <p className="required-note"><b>*</b> Required fields</p>
+            <p className="required-note">Local demo · Use fictional details and a test password. <b>*</b> Required fields</p>
             <div className="event-upload-field">
               <span className="field-label">Event cover <small>(optional)</small></span>
               <input
@@ -5729,13 +4079,14 @@ function CreateEvent({
             <label>
               <span className="field-label">Date <b>*</b></span>
               <input
-                className={attemptedStep === 1 && !draft.date ? "field-error" : ""}
+                className={attemptedStep === 1 && !validDate ? "field-error" : ""}
                 type="date"
+                min={today}
                 value={draft.date}
                 onChange={(event) => update("date", event.target.value)}
               />
-              {attemptedStep === 1 && !draft.date && (
-                <small className="field-error-message">Please choose an event date.</small>
+              {attemptedStep === 1 && !validDate && (
+                <small className="field-error-message">Choose today or a future date.</small>
               )}
             </label>
             <div className="create-form-row">
@@ -5765,7 +4116,7 @@ function CreateEvent({
 
         {step === 2 && (
           <section className="create-form">
-            <p className="required-note"><b>*</b> Required fields</p>
+            <p className="required-note">Local demo · Use fictional details and a test password. <b>*</b> Required fields</p>
             <label>
               <span className="field-label">Venue <b>*</b></span>
               <span className={`input-with-icon ${attemptedStep === 2 && !draft.venue.trim() ? "field-error" : ""}`}>
@@ -5877,7 +4228,7 @@ function CreateEvent({
             </div>
             <div className="publish-note">
               <Icon name="spark" />
-              <p><strong>You’re about to host something great.</strong>Your event will be visible in Explore as soon as you publish.</p>
+              <p><strong>You’re about to host something great.</strong>Your event will appear in your calendar on this device.</p>
             </div>
           </section>
         )}
@@ -5953,8 +4304,7 @@ function EventDetail({
   findBuddy,
   editEvent,
   share,
-  profile,
-  eventsList,
+  eventMatchMap,
 }: {
   event: EventItem
   saved: boolean
@@ -5962,11 +4312,10 @@ function EventDetail({
   toggleSaved: () => void
   toggleGoing: () => void
   back: () => void
-  findBuddy: () => void
+  findBuddy?: () => void
   editEvent?: () => void
   share: () => void
-  profile: UserProfile
-  eventsList: EventItem[]
+  eventMatchMap: Matches
 }) {
   const [descriptionExpanded, setDescriptionExpanded] = useState(false)
   const todayIso = useLocalTodayIso()
@@ -5974,10 +4323,7 @@ function EventDetail({
   const pastEvent = isEventPast(event, todayStart)
   const isAttendedEvent =
     pastEvent && (going || pastEvents.some((item) => item.id === event.id))
-  const match = useMemo(
-    () => buildEventMatchMap(eventsList, profile).get(event.id),
-    [eventsList, profile, event.id],
-  )
+  const match = eventMatchMap.get(event.id)
 
   useEffect(() => {
     setDescriptionExpanded(false)
@@ -5992,12 +4338,13 @@ function EventDetail({
           onError={handleEventImageError}
         />
         <div className="image-shade" />
-        <button className="floating-back" onClick={back}>
+        <button className="floating-back" aria-label="Go back" onClick={back}>
           <Icon name="arrow" />
         </button>
         <button
           className={`floating-save ${saved ? "saved" : ""}`}
           onClick={toggleSaved}
+          aria-label={saved ? "Remove from saved" : "Save event"}
         >
           <Icon name="heart" />
         </button>
@@ -6025,6 +4372,11 @@ function EventDetail({
           )}
         </div>
         <h1>{event.title}</h1>
+        {match && (
+          <p>{match.matchedSignals.length ? "Matches " + match.matchedSignals.slice(0, 3).join(", ") + ". " : ""}
+            Estimated interest from a model trained on simulated activity.
+          </p>
+        )}
         {event.owner && editEvent && (
           <button className="owner-event-control" onClick={editEvent}>
             <span><Icon name="spark" size={17} /></span>
@@ -6096,15 +4448,15 @@ function EventDetail({
             <Icon name="chevron" size={15} />
           </button>
         </section>
-        {going ? (
+        {!findBuddy || event.buddyDiscovery === false ? null : going ? (
           <section className="buddy-callout">
             <div className="buddy-avatars">
-              {people.slice(0, 3).map((person) => (
+              {people.slice(0, Math.min(3, event.buddyCount)).map((person) => (
                 <span key={person.id} aria-hidden="true">
                   <Icon name="user" size={14} />
                 </span>
               ))}
-              <span>+{event.buddyCount - 3}</span>
+              {event.buddyCount > 3 && <span>+{event.buddyCount - 3}</span>}
             </div>
             <div>
               <strong>{event.buddyCount} people want company</strong>
@@ -6132,7 +4484,7 @@ function EventDetail({
               <Icon name="check" />
               Going
             </Button>
-            <Button onClick={findBuddy}>
+            {findBuddy && event.buddyDiscovery !== false && <Button onClick={findBuddy}>
               <span className="plug-me-in-icon">
                 <i />
                 <i />
@@ -6146,7 +4498,7 @@ function EventDetail({
                 <Icon name="chevron" size={13} />
                 <Icon name="chevron" size={13} />
               </span>
-            </Button>
+            </Button>}
           </>
         ) : (
           <Button onClick={toggleGoing}>
@@ -6203,7 +4555,7 @@ function BuddyIntro({
           specific event—not random friendships or dating.
         </p>
         <div className="mini-event">
-          <img src={event.image} alt="" />
+          <img src={event.image} alt="" onError={handleEventImageError} />
           <div>
             <small>You both want to attend</small>
             <strong>{event.title}</strong>
@@ -6352,7 +4704,7 @@ function SwipeScreen({
         }
       />
       <div className="swipe-event">
-        <img src={event.image} alt="" />
+        <img src={event.image} alt="" onError={handleEventImageError} />
         <p>
           <small>You are choosing a companion for</small>
           <strong>{event.title}</strong>
@@ -6481,7 +4833,7 @@ function SwipeScreen({
                     </h1>
                     <small className="person-username">@{person.username}</small>
                   </div>
-                  <span>{person.location} · 1.8 km away</span>
+                  <span>{person.location}</span>
                 </div>
                 <p>{person.bio}</p>
                 <div className="interest-row">
@@ -6730,7 +5082,7 @@ function MatchScreen({
           </div>
         </div>
         <div className="match-event">
-          <img src={event.image} alt="" />
+          <img src={event.image} alt="" onError={handleEventImageError} />
           <div>
             <small>Your shared plan</small>
             <strong>{event.title}</strong>
@@ -7031,7 +5383,7 @@ function ChatScreen({
           onClick={() => openEvent(event)}
           aria-label={`Open details for ${event.title}`}
         >
-          <img src={event.image} alt="" />
+          <img src={event.image} alt="" onError={handleEventImageError} />
           <div>
             <small>Your matched event</small>
             <strong>{event.title}</strong>
@@ -7161,7 +5513,7 @@ function PublicProfile({
           </div>
           <h1>{person.name}, {person.age}</h1>
           <strong className="public-profile-username">@{person.username}</strong>
-          <p><Icon name="pin" size={14} /> {person.location} · 1.8 km away</p>
+          <p><Icon name="pin" size={14} /> {person.location}</p>
           <div className="public-profile-actions">
             <Button
               variant={friendship === "none" ? "secondary" : "soft"}
@@ -7251,7 +5603,7 @@ function PublicProfile({
           <div className="public-event-list">
             {personEvents.map((event) => (
               <button key={event.id} onClick={() => openEvent(event)}>
-                <img src={event.image} alt="" />
+                <img src={event.image} alt="" onError={handleEventImageError} />
                 <span>
                   <small>{event.date}</small>
                   <strong>{event.title}</strong>
@@ -7342,7 +5694,7 @@ function ProfileScreen({
   const [editing, setEditing] = useState(false)
   const [profileSubmitted, setProfileSubmitted] = useState(false)
   const [notifications, setNotifications] = useState(false)
-  const [discoverable, setDiscoverable] = useState(true)
+  const discoverable = profile.discoverable !== false
   const [eventTab, setEventTab] = useState<"upcoming" | "saved" | "history">(
     "upcoming",
   )
@@ -7736,7 +6088,7 @@ function ProfileScreen({
               <div className="profile-event-list">
                 {upcomingProfileEvents.map((event) => (
                   <button key={event.id} onClick={() => openEvent(event)}>
-                    <img src={event.image} alt="" />
+                    <img src={event.image} alt="" onError={handleEventImageError} />
                     <span>
                       <small>{event.date}</small>
                       <strong>{event.title}</strong>
@@ -7761,7 +6113,7 @@ function ProfileScreen({
                   .filter((event) => saved.includes(event.id))
                   .map((event) => (
                     <button key={event.id} onClick={() => openEvent(event)}>
-                      <img src={event.image} alt="" />
+                      <img src={event.image} alt="" onError={handleEventImageError} />
                       <span>
                         <small>{event.category} · Saved for later</small>
                         <strong>{event.title}</strong>
@@ -7787,7 +6139,7 @@ function ProfileScreen({
                   className="past-event is-attended"
                   onClick={() => openEvent(event)}
                 >
-                  <img src={event.image} alt="" />
+                  <img src={event.image} alt="" onError={handleEventImageError} />
                   <span>
                     <small>{event.date}</small>
                     <strong>{event.title}</strong>
@@ -7803,7 +6155,7 @@ function ProfileScreen({
         <section className="profile-section">
           <div className="section-heading">
             <h2>About me</h2>
-            {editing && <span className="editing-label">Optional</span>}
+            {editing && <span className="editing-label">Required</span>}
           </div>
           {editing ? (
             <textarea
@@ -7829,7 +6181,7 @@ function ProfileScreen({
         <section className="profile-section">
           <div className="section-heading">
             <h2>My interests</h2>
-            {editing && <span className="editing-label">Optional · Tap to edit</span>}
+            {editing && <span className="editing-label">Choose at least one</span>}
           </div>
           <div className="profile-interests">
             {(editing ? interestOptions : profile.interests).map(
@@ -7889,10 +6241,31 @@ function ProfileScreen({
               </small>
             )}
         </section>
+        <section className="profile-section">
+          <h2>Recommendation preferences</h2>
+          <p>These preferences affect ranking. Use Explore filters for strict limits.</p>
+          <div className="ranking-preferences">
+            <label>Ticket budget
+              <select disabled={!editing} value={profile.budget ?? ""}
+                onChange={e => updateProfile({budget: e.target.value === "" ? undefined : Number(e.target.value)})}>
+                <option value="">Any price</option>
+                {[0, 10, 15, 25, 40, 60].map(price =>
+                  <option value={price} key={price}>{price ? "Up to €" + price : "Free"}</option>)}
+              </select>
+            </label>
+            <label>Start time
+              <select disabled={!editing} value={profile.preferredTime ?? ""}
+                onChange={e => updateProfile({preferredTime: e.target.value})}>
+                <option value="">Any time</option>
+                {["Morning", "Afternoon", "Evening"].map(slot => <option key={slot}>{slot}</option>)}
+              </select>
+            </label>
+          </div>
+        </section>
         <section className="profile-section favorite-section">
           <div className="section-heading">
             <h2>Favorite event categories</h2>
-            {editing && <span className="editing-label">Optional · Choose favorites</span>}
+            {editing && <span className="editing-label">Choose at least one</span>}
           </div>
           <div className="favorite-grid">
             {categoryOptions
@@ -8038,11 +6411,12 @@ function ProfileScreen({
           <div className="preference-row">
             <div>
               <strong>Buddy discovery</strong>
-              <p>Show my profile for events I join</p>
+              <p>Enable buddy matching for events I join</p>
             </div>
             <button
               className={`switch ${discoverable ? "active" : ""}`}
-              onClick={() => setDiscoverable(!discoverable)}
+              aria-pressed={discoverable}
+              onClick={() => updateProfile({ discoverable: !discoverable })}
               aria-label="Toggle buddy discovery"
             >
               <span />
@@ -8055,7 +6429,7 @@ function ProfileScreen({
             <span><Icon name="lock" size={17} /></span>
             <div>
               <strong>Change password</strong>
-              <p>Update your account password</p>
+              <p>Practice form · Passwords are never stored</p>
             </div>
             <Icon name="chevron" size={17} />
           </button>
@@ -8124,22 +6498,51 @@ function EmptyState({
   )
 }
 
+function readEvents(): EventItem[] {
+  try {
+    const hosted = JSON.parse(safeGetLocalStorage("plug-hosted") ?? "[]")
+    return [...hosted.filter((e: EventItem) => e?.owner && e.id.startsWith("created-") && e.dateValue), ...events]
+  } catch {
+    return events
+  }
+}
+
+function readActivity(events: EventItem[], key: string, fallback: string[]): string[] {
+  try {
+    const ids = JSON.parse(safeGetLocalStorage(key) ?? "null")
+    return Array.isArray(ids) ? ids.filter(id => events.some(e => e.id === id)) : fallback
+  } catch {
+    return fallback
+  }
+}
+
 export default function App() {
   const [screen, setScreen] = useState<Screen>("welcome")
-  const [eventItems, setEventItems] = useState<EventItem[]>(events)
+  const [eventItems, setEventItems] = useState<EventItem[]>(readEvents)
+  useEffect(() => {
+    const hosted = eventItems.filter(e => e.owner)
+    if (!safeSetLocalStorage("plug-hosted", JSON.stringify(hosted))) {
+      setToast("Storage full. Changes to hosted events may be lost on reload.")
+      window.setTimeout(() => setToast(""), 5000)
+    }
+  }, [eventItems])
   const [theme, setThemeState] = useState<Theme>("dark")
   const [userProfile, setUserProfile] =
     useState<UserProfile>(defaultUserProfile)
   const [blocked, setBlocked] = useState<string[]>([])
   const [selectedEvent, setSelectedEvent] = useState(events[0])
   const [eventOrigin, setEventOrigin] = useState<Screen>("explore")
-  const [saved, setSaved] = useState<string[]>([])
-  const [going, setGoing] = useState<string[]>([
+  const [saved, setSaved] = useState(() => readActivity(eventItems, "plug-saved", []))
+  const [going, setGoing] = useState(() => readActivity(eventItems, "plug-going", [
     "maple",
     "study-cafe",
     "market",
     "film",
-  ])
+  ]))
+  useEffect(() => {
+    safeSetLocalStorage("plug-saved", JSON.stringify(saved))
+    safeSetLocalStorage("plug-going", JSON.stringify(going))
+  }, [saved, going])
   const [friends, setFriends] = useState<string[]>(["maya", "sam"])
   const [friendRequests, setFriendRequests] = useState<string[]>(["nora"])
   const [sentRequests, setSentRequests] = useState<string[]>([])
@@ -8212,6 +6615,9 @@ export default function App() {
           (storedCategories.includes("Other") ? stored.customCategory : "") ||
           ""
         setUserProfile({
+          discoverable: stored.discoverable,
+          budget: stored.budget,
+          preferredTime: stored.preferredTime,
           name: stored.name || defaultUserProfile.name,
           username: stored.username || defaultUserProfile.username,
           email: stored.email || defaultUserProfile.email,
@@ -8252,11 +6658,15 @@ export default function App() {
     setUserProfile((current) => ({ ...current, ...changes }))
   }
   const completeAuth = (details: AuthDetails) => {
+    if (screen === "signup") {
+      setGoing([])
+      setSaved([])
+      setEventItems(events)
+    }
     const photo = details.profilePhoto
-    const photos = photo
-      ? [photo, ...userProfile.photos.filter((item) => item !== photo)].slice(0, 6)
-      : userProfile.photos
+    const photos = screen === "signup" ? (photo ? [photo] : []) : userProfile.photos
     updateUserProfile({
+      ...(screen === "signup" ? { budget: undefined, preferredTime: undefined, discoverable: true } : {}),
       ...(details.name ? { name: details.name } : {}),
       ...(details.username
         ? { username: details.username.replace(/^@/, "") }
@@ -8274,7 +6684,7 @@ export default function App() {
         ? { customInterest: details.customInterest }
         : {}),
       photos,
-      primaryPhoto: photo || userProfile.primaryPhoto,
+      primaryPhoto: screen === "signup" ? photo || "" : userProfile.primaryPhoto,
     })
     navigate("home")
   }
@@ -8461,6 +6871,11 @@ export default function App() {
       (person): person is Person =>
         person !== undefined && !blocked.includes(person.id),
     )
+  const today = useLocalTodayIso()
+  const eventMatchMap = useMemo(
+    () => buildEventMatchMap(eventItems, userProfile, saved, going, today),
+    [eventItems, userProfile, saved, going, today],
+  )
   const themed = (content: React.ReactNode) => (
     <div className={`theme-shell theme-${theme}`}>
       {content}
@@ -8568,6 +6983,7 @@ export default function App() {
   if (screen === "home")
     return themed(
       <HomeDashboard
+        eventMatchMap={eventMatchMap}
         eventsList={eventItems}
         going={going}
         friends={friendPeople}
@@ -8588,10 +7004,9 @@ export default function App() {
         toggleSaved={() => toggleSaved(selectedEvent.id)}
         toggleGoing={() => toggleGoing(selectedEvent.id)}
         back={() => navigate(eventOrigin)}
-        findBuddy={() => navigate("buddy-intro")}
+        findBuddy={userProfile.discoverable === false ? undefined : () => navigate("buddy-intro")}
         share={() => setShareEvent(selectedEvent)}
-        profile={userProfile}
-        eventsList={eventItems}
+        eventMatchMap={eventMatchMap}
         editEvent={
           selectedEvent.owner ? () => navigate("edit-event") : undefined
         }
@@ -8782,9 +7197,9 @@ export default function App() {
         updateProfile={updateUserProfile}
       />,
     )
-  if (screen === "explore")
-    return themed(
+  return themed(
       <Explore
+        eventMatchMap={eventMatchMap}
         saved={saved}
         going={going}
         toggleSaved={toggleSaved}
@@ -8796,22 +7211,4 @@ export default function App() {
         profile={userProfile}
       />,
     )
-  return themed(
-    <Home
-      saved={saved}
-      going={going}
-      eventsList={eventItems}
-      blocked={blocked}
-      friends={friends}
-      toggleSaved={toggleSaved}
-      friendStatus={friendshipStatus}
-      friendAction={friendshipAction}
-      openPerson={openPerson}
-      openEvent={openEvent}
-      navigate={navigate}
-      unread={matchUnread}
-      profile={userProfile}
-      resultsOnly
-    />,
-  )
 }
