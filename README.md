@@ -7,7 +7,7 @@ PLUG suggests events, organizes plans and helps people find company. This versio
 ## Open PLUG without installing anything
 
 1. Open [index.html](./index.html) at the top level of this repository and click **Download raw file** on GitHub. If you downloaded the whole repository, extract the ZIP first.
-2. Double-click the downloaded **index.html** to open it in a browser. The file inside the `PLUG` folder is the developer entry point.
+2. Double-click the downloaded **index.html** to open it in a browser.
 3. Choose **Log in**, keep the prefilled email, enter a fictional password and open **Explore**.
 
 The standalone file includes the app, styles and trained recommendation model. You can try it without Node.js, npm or a server. External photos and fonts require internet access. Some managed browsers restrict local HTML files or local storage.
