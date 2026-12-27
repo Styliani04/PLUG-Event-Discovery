@@ -2,7 +2,10 @@
 
 import { templates, type EventItem } from "../../catalog"
 import { interestKeywordMap, normalizeLookup } from "../../features"
-import { buildEventMatchMap } from "../../recommend"
+import { pair, probability, styles, times } from "../../buddy"
+import buddyWeights from "../../buddyWeights.json"
+import { interval, overlaps, externalLink } from "../../plans"
+import { buildEventMatchMap, type Opinions } from "../../recommend"
 import { useEffect, useMemo, useRef, useState } from "react"
 
 type Screen =
@@ -78,6 +81,7 @@ type Person = {
 }
 
 type UserProfile = {
+  socialStyle?: string
   discoverable?: boolean
   budget?: number
   preferredTime?: string
@@ -96,6 +100,7 @@ type UserProfile = {
 }
 
 type AuthDetails = {
+  demo?: boolean
   name?: string
   username?: string
   email: string
@@ -126,6 +131,7 @@ type SharedEventMessage = {
   time: string
 }
 
+const avatarFallback="data:image/svg+xml,"+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" fill="#eadbf4"/><circle cx="50" cy="35" r="18" fill="#79558c"/><ellipse cx="50" cy="95" rx="38" ry="36" fill="#79558c"/></svg>')
 const eventPlaceholder =
   "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1000' height='700' viewBox='0 0 1000 700'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop stop-color='%23efdff9'/%3E%3Cstop offset='1' stop-color='%23b195c0'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='1000' height='700' fill='url(%23g)'/%3E%3Cpath d='M470 260v85m-42-42h84' stroke='%23654673' stroke-width='18' stroke-linecap='round'/%3E%3Ctext x='500' y='410' text-anchor='middle' font-family='Arial' font-size='38' font-weight='700' fill='%23654673'%3EPLUG EVENT%3C/text%3E%3C/svg%3E"
 
@@ -216,11 +222,19 @@ const formatLocalIsoDate = (date: Date): string =>
 
 type Matches = ReturnType<typeof buildEventMatchMap>
 
-// Keep the demo schedule current while preserving event IDs and order.
+// A shared anchor keeps each listing on the same day across reloads.
+const anchor = (() => {
+  const today = formatLocalIsoDate(getLocalTodayStart())
+  try {
+    const saved = localStorage.getItem("plug-calendar-anchor")
+    if (saved && /^\d{4}-\d{2}-\d{2}$/.test(saved)) return saved
+    localStorage.setItem("plug-calendar-anchor", today)
+  } catch { /* ephemeral demo */ }
+  return today
+})()
 const events: EventItem[] = templates.map((item, index) => {
-  const start = new Date()
-  start.setHours(12, 0, 0, 0)
-  start.setDate(start.getDate() + Math.floor(index / 3))
+  const start = new Date(anchor+"T12:00:00")
+  start.setDate(start.getDate() + (index < 27 ? Math.floor(index/3) : 1 + ((index-27)*11 % 42)))
   return {
     ...item,
     dateValue: formatLocalIsoDate(start),
@@ -1049,7 +1063,7 @@ const isEventPast = (
   event: EventItem,
   todayStart = getLocalTodayStart(),
 ): boolean =>
-  parseEventLocalDate(event, todayStart).getTime() < todayStart.getTime()
+  interval({...event,dateValue:resolveEventIsoDate(event,todayStart)})[1] <= Math.max(todayStart.getTime(),Date.now())
 
 const parseEventStartMinutes = (timeStr: string): number => {
   const match = timeStr.match(/(\d{1,2}):(\d{2})/)
@@ -1121,9 +1135,10 @@ const mergeAttendedEventHistory = (
   )
 }
 
+let namespace = ""
 const safeSetLocalStorage = (key: string, value: string): boolean => {
   try {
-    localStorage.setItem(key, value)
+    localStorage.setItem(namespace+key, value)
     return true
   } catch {
     return false
@@ -1132,7 +1147,7 @@ const safeSetLocalStorage = (key: string, value: string): boolean => {
 
 const safeGetLocalStorage = (key: string): string | null => {
   try {
-    return localStorage.getItem(key)
+    return localStorage.getItem(namespace+key)
   } catch {
     return null
   }
@@ -1140,7 +1155,7 @@ const safeGetLocalStorage = (key: string): string | null => {
 
 const safeSetSessionStorage = (key: string, value: string): boolean => {
   try {
-    sessionStorage.setItem(key, value)
+    sessionStorage.setItem(namespace+key, value)
     return true
   } catch {
     return false
@@ -1149,7 +1164,7 @@ const safeSetSessionStorage = (key: string, value: string): boolean => {
 
 const safeGetSessionStorage = (key: string): string | null => {
   try {
-    return sessionStorage.getItem(key)
+    return sessionStorage.getItem(namespace+key)
   } catch {
     return null
   }
@@ -2045,30 +2060,7 @@ function AuthScreen({
         <div className="auth-divider"><span>or</span></div>
         <button
           className="social-auth-button"
-          onClick={() =>
-            complete({
-              name: displayName.trim() || profile.name,
-              username:
-                username.trim().replace(/^@/, "") || profile.username,
-              email: email.trim() || profile.email,
-              profilePhoto: profilePhoto || undefined,
-              age: Number(age) >= 18 ? Number(age) : profile.age,
-              location: location.trim() || profile.location,
-              bio: bio.trim() || profile.bio,
-              detail: detail.trim() || profile.detail,
-              interests: selectedInterests.length
-                ? selectedInterests
-                : profile.interests,
-              favoriteCategories: selectedCategories.length
-                ? selectedCategories
-                : profile.favoriteCategories,
-              customInterest: selectedInterests.includes("Other")
-                ? customInterest.trim()
-                : selectedInterests.length
-                  ? ""
-                  : profile.customInterest,
-            })
-          }
+          onClick={() => complete({email:defaultUserProfile.email,demo:true})}
         >
           <Icon name="user" />
           Continue with demo profile
@@ -2250,25 +2242,30 @@ function ShareEventSheet({
   send: (ids: string[]) => void
 }) {
   const [selected, setSelected] = useState<string[]>([])
+  const invitation=[event.title,event.date+" · "+event.time,event.venue+", "+event.location,event.booking,externalLink(event.bookingUrl),"Let me know if you want to go together!"].filter(Boolean).join("\n")
   return (
     <div className="sheet-layer" onClick={close}>
       <section className="share-sheet" onClick={(click) => click.stopPropagation()}>
         <span className="sheet-handle" />
         <div className="sheet-heading">
           <div>
-            <small>Send through PLUG</small>
-            <h2>Share with friends</h2>
+            <small>Group plan · Local demo</small>
+            <h2>Invite friends</h2>
           </div>
           <button onClick={close}><Icon name="close" /></button>
         </div>
         <div className="share-event-preview">
-          <img src={event.image} alt="" onError={handleEventImageError} />
+          <img loading="lazy" src={event.image} alt="" onError={handleEventImageError} />
           <span>
             <strong>{event.title}</strong>
             <p>{event.date} · {event.venue}</p>
           </span>
         </div>
-        <p className="share-helper">Choose one or more friends.</p>
+        <details className="plan-panel">
+          <summary>Copy an invitation for another app</summary>
+          <textarea aria-label="Invitation text" readOnly rows={5} value={invitation} onFocus={e=>e.target.select()}/>
+        </details>
+        <p className="share-helper">Choose friends to add the event to their demo chats. No bookings are made.</p>
         <div className="share-friend-list">
           {friends.map((friend) => {
             const active = selected.includes(friend.id)
@@ -2293,7 +2290,7 @@ function ShareEventSheet({
         </div>
         <Button disabled={!selected.length} onClick={() => send(selected)}>
           <Icon name="send" size={17} />
-          Send event{selected.length > 1 ? ` to ${selected.length} friends` : ""}
+          Invite{selected.length > 1 ? ` ${selected.length} friends` : ""}
         </Button>
       </section>
     </div>
@@ -2301,6 +2298,7 @@ function ShareEventSheet({
 }
 
 function NotificationsScreen({
+  reminders,groups,listings,
   back,
   requests,
   accept,
@@ -2313,6 +2311,9 @@ function NotificationsScreen({
   openMatch,
 }: {
   back: () => void
+  reminders: EventItem[]
+  listings: EventItem[]
+  groups: Record<string,string[]>
   requests: Person[]
   accept: (id: string) => void
   decline: (id: string) => void
@@ -2333,6 +2334,16 @@ function NotificationsScreen({
           <p>Friend updates, event invitations, and messages all live here.</p>
         </div>
         <div className="notification-list">
+          {reminders.map(e=><button key={e.id} className="notification-item" onClick={()=>openEvent(e)}>
+            <Icon name="calendar"/><div><strong>{e.title}</strong>
+            <p>{e.date} · {e.time} · {e.venue}</p>
+            <small>{reminders.some(other=>overlaps(e,other))?"Calendar conflict":interval(e)[0]<=Date.now()?"Happening now":interval(e)[0]-Date.now()<86400000?"Starts within 24 hours":"Upcoming plan"}</small></div>
+          </button>)}
+          {listings.filter(e=>groups[e.id]?.length && !isEventPast(e)).map(e=>
+            <button className="notification-item" key={"group"+e.id} onClick={()=>openEvent(e)}>
+              <Icon name="users"/><div><strong>Group plan · {e.title}</strong><p>Invited {people.filter(p=>groups[e.id].includes(p.id)).map(p=>p.name).join(", ")}</p></div>
+            </button>)}
+
           {matched && (
             <button className="notification-item match-notification unread" onClick={openMatch}>
               <span className="notification-icon"><Icon name="heart" /></span>
@@ -2358,46 +2369,6 @@ function NotificationsScreen({
               </div>
             </article>
           ))}
-          <button className="notification-item" onClick={() => openPerson(people[3])}>
-            <img src={people[3].image} alt="" />
-            <div>
-              <p><strong>Sam accepted your friend request.</strong></p>
-              <small>8 min ago · You’re now friends</small>
-            </div>
-            <Icon name="chevron" />
-          </button>
-          <button className="notification-item" onClick={() => openEvent(events[0])}>
-            <img src={people[0].image} alt="" />
-            <div>
-              <p><strong>Maya</strong> is going to The Maple Tones.</p>
-              <small>12 min ago · Friend activity</small>
-            </div>
-            <Icon name="chevron" />
-          </button>
-          <button className="notification-item unread" onClick={() => openEvent(events[3])}>
-            <span className="notification-icon"><Icon name="ticket" /></span>
-            <div>
-              <p><strong>Event invitation:</strong> Maya invited you to Riverside Makers Market.</p>
-              <small>35 min ago</small>
-            </div>
-            <Icon name="chevron" />
-          </button>
-          <button className="notification-item" onClick={() => openEvent(events[2])}>
-            <span className="notification-icon"><Icon name="share" /></span>
-            <div>
-              <p><strong>Leo shared an event:</strong> Pottery for Beginners.</p>
-              <small>1 hr ago</small>
-            </div>
-            <Icon name="chevron" />
-          </button>
-          <button className="notification-item" onClick={() => openEvent(events[0])}>
-            <span className="notification-icon"><Icon name="info" /></span>
-            <div>
-              <p><strong>Event update:</strong> Doors now open at 19:30 for The Maple Tones.</p>
-              <small>2 hrs ago</small>
-            </div>
-            <Icon name="chevron" />
-          </button>
           <button className="notification-item unread" onClick={openMessages}>
             <img src={people[1].image} alt="" />
             <div>
@@ -2786,6 +2757,7 @@ function EventCard({
     >
       <div className="event-image">
         <img
+          loading="lazy"
           src={event.image}
           alt={event.title}
           onError={handleEventImageError}
@@ -2839,7 +2811,7 @@ function EventCard({
           <h3>{event.title}</h3>
           <p>
             <Icon name="pin" size={14} />
-            {event.venue} · {event.location.split(",")[0]}
+            {event.venue} · {event.location}
           </p>
           <div className="event-foot">
             <span>{event.price === 0 ? "Free" : `€${event.price}`}</span>
@@ -2898,14 +2870,14 @@ function HomeDashboard({
         eventsList.filter((event) => going.includes(event.id)),
         todayStart,
       ),
-    [eventsList, going, todayStart],
+    [eventsList, going, todayStart, eventMatchMap],
   )
   const visibleAttending = showAllAttending
     ? upcomingAttending
     : upcomingAttending.slice(0, 1)
 
   const allAttendedHistory = useMemo(
-    () => mergeAttendedEventHistory(attendedEvents, pastEvents, todayStart),
+    () => mergeAttendedEventHistory(attendedEvents, namespace ? [] : pastEvents, todayStart),
     [attendedEvents, todayStart],
   )
 
@@ -2991,15 +2963,12 @@ function HomeDashboard({
     setSelectedCalendarDate(null)
   }
 
-  const activeEvents = useMemo(() => {
-    const upcoming = eventsList.filter((event) => !isEventPast(event, todayStart))
-    return upcoming.length ? upcoming : eventsList
-  }, [eventsList, todayStart])
+  const activeEvents = eventsList.filter(event=>!isEventPast(event,todayStart))
 
-  const picks = activeEvents.filter(e => eventMatchMap.has(e.id))
-    .sort((a,b) => eventMatchMap.get(b.id)!.score - eventMatchMap.get(a.id)!.score)
+  const picks = activeEvents.filter(e => eventMatchMap.get(e.id)?.local)
+    .sort((a,b) => eventMatchMap.get(a.id)!.rank - eventMatchMap.get(b.id)!.rank)
     .slice(0, 2)
-  const friendActivity = friends.slice(0, 3).map((friend, index) => ({
+  const friendActivity = friends.slice(0, Math.min(3,activeEvents.length)).map((friend, index) => ({
     friend,
     event: activeEvents[index % activeEvents.length],
     action:
@@ -3066,7 +3035,7 @@ function HomeDashboard({
                 {visibleAttending.map((event) => (
                   <article key={event.id}>
                     <button onClick={() => openEvent(event)}>
-                      <img src={event.image} alt="" onError={handleEventImageError} />
+                      <img loading="lazy" src={event.image} alt="" onError={handleEventImageError} />
                       <span>
                         <small>{event.date} · {event.category}</small>
                         <strong>{event.title}</strong>
@@ -3144,15 +3113,15 @@ function HomeDashboard({
             </div>
             <button onClick={() => navigate("explore")}>Explore all</button>
           </div>
-          {!picks.length && <p>No new events available yet.</p>}
+          {!picks.length && <p>No new local listings. Explore all cities to browse further afield.</p>}
           <div className="dashboard-popular-grid">
             {picks.map((event) => (
               <article key={event.id}>
                 <button onClick={() => openEvent(event)}>
-                  <img src={event.image} alt="" onError={handleEventImageError} />
+                  <img loading="lazy" src={event.image} alt="" onError={handleEventImageError} />
                   <span>{event.category}</span>
                   <h3>{event.title}</h3>
-                  <p>{event.date} · {event.location.split(",")[0]}</p>
+                  <p>{event.date} · {event.location}</p>
                   <small><Icon name="users" size={12} /> {event.buddyCount} attending</small>
                 </button>
                 <button onClick={() => share(event)} aria-label="Share event">
@@ -3275,7 +3244,7 @@ function HomeDashboard({
                         className="home-calendar-preview-open"
                         onClick={() => openEvent(event)}
                       >
-                        <img src={event.image} alt="" onError={handleEventImageError} />
+                        <img loading="lazy" src={event.image} alt="" onError={handleEventImageError} />
                         <span>
                           <strong>{event.title}</strong>
                           <small>{event.time} · {event.venue}</small>
@@ -3339,7 +3308,7 @@ function Explore({
       eventsList.filter(
         (event) => !event.owner && !going.includes(event.id) && !isEventPast(event, todayStart),
       ),
-    [eventsList, going, todayStart],
+    [eventsList, going, todayStart, eventMatchMap],
   )
   const categories = [
     "All",
@@ -3442,27 +3411,12 @@ function Explore({
     return () => document.removeEventListener("pointerdown", closeOnOutsidePress)
   }, [filtersOpen])
 
-  const rankedAvailableEvents = useMemo(
-    () =>
-      [...availableEvents].sort((left, right) => {
-        const leftMatch = eventMatchMap.get(left.id)
-        const rightMatch = eventMatchMap.get(right.id)
-        return (
-          (rightMatch?.percent ?? 0) - (leftMatch?.percent ?? 0) ||
-          (rightMatch?.score ?? 0) - (leftMatch?.score ?? 0) ||
-          right.buddyCount - left.buddyCount
-        )
-      }),
-    [availableEvents, eventMatchMap],
-  )
-
-  const featuredEvent = useMemo(
-    () =>
-      rankedAvailableEvents.find(
-        (event) => eventMatchMap.get(event.id)?.isRecommended,
-      ) || rankedAvailableEvents[0],
-    [rankedAvailableEvents, eventMatchMap],
-  )
+  const rankedAvailableEvents = useMemo(() => {
+    const sorted=availableEvents.filter(e=>eventMatchMap.has(e.id))
+      .sort((a,b)=>eventMatchMap.get(a.id)!.rank-eventMatchMap.get(b.id)!.rank)
+    return locationQuery.trim() || query.trim() ? sorted : sorted.filter(e=>eventMatchMap.get(e.id)?.local)
+  },[availableEvents,eventMatchMap,locationQuery,query])
+  const featuredEvent = rankedAvailableEvents[0]
   const featuredMatch = featuredEvent
     ? eventMatchMap.get(featuredEvent.id)
     : undefined
@@ -3742,6 +3696,7 @@ function Explore({
           </div>
         </div>
       )}
+      {feedMode==="recommended" && !hasActiveDiscoveryInputs && <p className="plan-hint">Near {profile.location} · Choose All events to browse other cities and dismissed picks.</p>}
       <div className="explore-view-toggle">
         <button
           className={feedMode === "recommended" ? "active" : ""}
@@ -3828,7 +3783,7 @@ function Explore({
                   ? "More picks for you"
                   : "All events"}
             </h2>
-            <p>{filtered.length} events found</p>
+            <p>{filtered.length - Number(Boolean(featuredEvent && !hasActiveDiscoveryInputs && feedMode==="recommended"))} events found</p>
           </div>
         </div>
         {filtered
@@ -3877,6 +3832,8 @@ function Explore({
 }
 
 type EventDraft = {
+  booking: string
+  bookingUrl: string
   title: string
   category: string
   date: string
@@ -3908,6 +3865,8 @@ function CreateEvent({
   const [confirmDelete, setConfirmDelete] = useState(false)
   const [buddyDiscovery, setBuddyDiscovery] = useState(initialEvent?.buddyDiscovery ?? true)
   const [draft, setDraft] = useState<EventDraft>({
+    booking: initialEvent?.booking || "",
+    bookingUrl: initialEvent?.bookingUrl || "",
     title: initialEvent?.title || "",
     category: initialEvent?.category || "Music",
     date: initialEvent?.dateValue || "",
@@ -3935,12 +3894,13 @@ function CreateEvent({
     })
   }
   const today = useLocalTodayIso()
-  const validDate = draft.date >= today
+  const validDate = draft.date >= today && (!draft.startTime || interval({dateValue:draft.date,time:draft.startTime+(draft.endTime?"–"+draft.endTime:"")})[1]>Date.now())
+  const validLink = !draft.bookingUrl.trim() || Boolean(externalLink(draft.bookingUrl.trim()))
   const basicsReady =
     draft.title.trim() && draft.category && validDate && draft.startTime
   const priceValid = draft.price !== "" && Number(draft.price) >= 0
   const detailsReady =
-    draft.venue.trim() && draft.location.trim() && priceValid
+    draft.venue.trim() && draft.location.trim() && priceValid && validLink
   const formattedDate = useMemo(() => {
     if (!draft.date) return "Choose a date"
     const value = new Date(`${draft.date}T12:00:00`)
@@ -3970,6 +3930,8 @@ function CreateEvent({
       buddyCount: 1,
       tag: "Just added",
       owner: true,
+      booking:draft.booking.trim(),
+      bookingUrl:externalLink(draft.bookingUrl.trim()),
       buddyDiscovery,
       dateValue: draft.date,
     })
@@ -4160,6 +4122,16 @@ function CreateEvent({
               )}
             </label>
             <label>
+              <span className="field-label">How to attend (optional)</span>
+              <textarea rows={2} maxLength={300} value={draft.booking} placeholder="Walk in or contact the organizer" onChange={e=>update("booking",e.target.value)}/>
+            </label>
+            <label>
+              <span className="field-label">Organizer link (optional)</span>
+              <input type="url" placeholder="https://…" value={draft.bookingUrl} onChange={e=>update("bookingUrl",e.target.value)}/>
+              <span className="field-hint">The organizer handles bookings outside PLUG.</span>
+              {!validLink && <small className="field-error-message">Enter a valid HTTPS link.</small>}
+            </label>
+            <label>
               <span className="field-label">About the event <small>(optional)</small></span>
               <textarea
                 rows={6}
@@ -4213,6 +4185,7 @@ function CreateEvent({
               </div>
             </div>
             <div className="review-details">
+              {(draft.booking||draft.bookingUrl) && <div><Icon name="info"/><span><small>How to attend</small><strong>{draft.booking} {draft.bookingUrl}</strong></span></div>}
               <div>
                 <Icon name="calendar" />
                 <span><small>When</small><strong>{formattedDate}, {draft.startTime}{draft.endTime ? `–${draft.endTime}` : ""}</strong></span>
@@ -4228,7 +4201,7 @@ function CreateEvent({
             </div>
             <div className="publish-note">
               <Icon name="spark" />
-              <p><strong>You’re about to host something great.</strong>Your event will appear in your calendar on this device.</p>
+              <p><strong>You’re about to host something great.</strong>Your event will appear on your calendar and in Explore for other profiles in this browser.</p>
             </div>
           </section>
         )}
@@ -4295,6 +4268,7 @@ function CreateEvent({
 }
 
 function EventDetail({
+  opinion,changeOpinion,conflicts,invited,
   event,
   saved,
   going,
@@ -4314,6 +4288,10 @@ function EventDetail({
   back: () => void
   findBuddy?: () => void
   editEvent?: () => void
+  opinion: Opinions[string]
+  changeOpinion:(value:Opinions[string])=>void
+  conflicts:EventItem[]
+  invited:string[]
   share: () => void
   eventMatchMap: Matches
 }) {
@@ -4324,7 +4302,7 @@ function EventDetail({
   const isAttendedEvent =
     pastEvent && (going || pastEvents.some((item) => item.id === event.id))
   const match = eventMatchMap.get(event.id)
-
+  const link=externalLink(event.bookingUrl)
   useEffect(() => {
     setDescriptionExpanded(false)
   }, [event.id])
@@ -4333,6 +4311,7 @@ function EventDetail({
     <div className="screen detail-screen">
       <div className="detail-image">
         <img
+          loading="lazy"
           src={event.image}
           alt={event.title}
           onError={handleEventImageError}
@@ -4421,6 +4400,30 @@ function EventDetail({
             </p>
           </div>
         </div>
+        {!pastEvent && <section className="plan-panel">
+          <h2>How to attend</h2>
+          <p>{event.booking || "Check entry details directly with the organizer."}</p>
+          {link && <a href={link} target="_blank" rel="noopener noreferrer">Visit {new URL(link).hostname} ↗</a>}
+          <small>Going adds this plan to your calendar. PLUG never reserves a place.</small>
+          {conflicts.map(c=><strong key={c.id}>Overlaps with {c.title} · {c.time}</strong>)}
+          {!!invited.length && <p>Group plan · Invited {invited.join(", ")}</p>}
+          <div className="plan-tools">
+            <button onClick={share}>Invite friends</button>
+            {!event.owner && !going && <button onClick={()=>changeOpinion({hidden:!opinion.hidden})}>
+              {opinion.hidden?"Restore recommendations":"Not interested"}
+            </button>}
+          </div>
+          {opinion.hidden && <small>Hidden from recommendations. You can restore it here or find it in All events.</small>}
+        </section>}
+        {isAttendedEvent && !event.owner && <section className="plan-panel">
+          <h2>How was it?</h2>
+          <p>Private rating · Helps personalize similar events.</p>
+          <div className="plan-tools">
+            {[1,2,3,4,5].map(n=><button key={n} aria-label={n+" stars"} aria-pressed={opinion.stars===n} onClick={()=>changeOpinion({...opinion,stars:n})}>{n} ★</button>)}
+          </div>
+          <textarea aria-label="Private review" rows={2} maxLength={300} placeholder="Add a private review" value={opinion.note??""} onChange={e=>changeOpinion({...opinion,note:e.target.value})}/>
+          {!!(opinion.stars||opinion.note) && <button onClick={()=>changeOpinion({})}>Clear review</button>}
+        </section>}
         {going && !pastEvent && (
           <a
             className="detail-gcal-button"
@@ -4448,7 +4451,7 @@ function EventDetail({
             <Icon name="chevron" size={15} />
           </button>
         </section>
-        {!findBuddy || event.buddyDiscovery === false ? null : going ? (
+        {pastEvent || !findBuddy || event.buddyDiscovery === false ? null : going ? (
           <section className="buddy-callout">
             <div className="buddy-avatars">
               {people.slice(0, Math.min(3, event.buddyCount)).map((person) => (
@@ -4478,7 +4481,7 @@ function EventDetail({
           <Icon name="heart" />
           {saved ? "Saved" : "Save"}
         </Button>
-        {going ? (
+        {pastEvent ? <strong>Event ended</strong> : event.owner ? <Button onClick={editEvent}>Manage event</Button> : going ? (
           <>
             <Button variant="soft" onClick={toggleGoing}>
               <Icon name="check" />
@@ -4551,11 +4554,10 @@ function BuddyIntro({
           <em>wants to be there too.</em>
         </h1>
         <p className="intro-copy">
-          Every profile you’ll see is from someone looking for company at this
-          specific event—not random friendships or dating.
+          These demo profiles are ranked by shared interests, city, preferred time and group size. The fit estimate is trained on simulated introductions.
         </p>
         <div className="mini-event">
-          <img src={event.image} alt="" onError={handleEventImageError} />
+          <img loading="lazy" src={event.image} alt="" onError={handleEventImageError} />
           <div>
             <small>You both want to attend</small>
             <strong>{event.title}</strong>
@@ -4641,7 +4643,13 @@ function SwipeScreen({
     filters.minAge !== 18 ||
     filters.maxAge !== 30 ||
     filters.interests.length > 0
-  const person = people.find(
+  const rankedBuddies=useMemo(()=>people.map((candidate,i)=>{
+    const socialStyle=styles[i%styles.length]
+    const preferredTime=times[Math.floor(i/3)%times.length]
+    const x=pair(profile,{...candidate,socialStyle,preferredTime},Number(event.time.slice(0,2)))
+    return {...candidate,socialStyle,preferredTime,fit:probability(x,buddyWeights)}
+  }).sort((a,b)=>b.fit-a.fit),[event,profile])
+  const person = rankedBuddies.find(
     (candidate) =>
       !processed.includes(candidate.id) &&
       !blocked.includes(candidate.id) &&
@@ -4835,6 +4843,7 @@ function SwipeScreen({
                   </div>
                   <span>{person.location}</span>
                 </div>
+                <p>{Math.round(person.fit*100)}% estimated fit · {person.socialStyle} · {person.preferredTime}</p>
                 <p>{person.bio}</p>
                 <div className="interest-row">
                   {personInterests(person).map((interest) => (
@@ -5082,7 +5091,7 @@ function MatchScreen({
           </div>
         </div>
         <div className="match-event">
-          <img src={event.image} alt="" onError={handleEventImageError} />
+          <img loading="lazy" src={event.image} alt="" onError={handleEventImageError} />
           <div>
             <small>Your shared plan</small>
             <strong>{event.title}</strong>
@@ -5383,7 +5392,7 @@ function ChatScreen({
           onClick={() => openEvent(event)}
           aria-label={`Open details for ${event.title}`}
         >
-          <img src={event.image} alt="" onError={handleEventImageError} />
+          <img loading="lazy" src={event.image} alt="" onError={handleEventImageError} />
           <div>
             <small>Your matched event</small>
             <strong>{event.title}</strong>
@@ -5603,7 +5612,7 @@ function PublicProfile({
           <div className="public-event-list">
             {personEvents.map((event) => (
               <button key={event.id} onClick={() => openEvent(event)}>
-                <img src={event.image} alt="" onError={handleEventImageError} />
+                <img loading="lazy" src={event.image} alt="" onError={handleEventImageError} />
                 <span>
                   <small>{event.date}</small>
                   <strong>{event.title}</strong>
@@ -5716,7 +5725,7 @@ function ProfileScreen({
     )
   const unifiedAttendedEvents = useMemo(
     () =>
-      mergeAttendedEventHistory(attendedProfileEvents, pastEvents, todayStart),
+      mergeAttendedEventHistory(attendedProfileEvents, namespace ? [] : pastEvents, todayStart),
     [attendedProfileEvents, todayStart],
   )
   const normalizedUsername = profile.username.trim().replace(/^@/, "")
@@ -5796,6 +5805,7 @@ function ProfileScreen({
             <b>*</b> Required fields
           </p>
         )}
+        {profileSubmitted && editing && <p role="alert" className="plan-hint">Complete the required fields, including your bio, event style, interests and favorite categories.</p>}
         <div className="profile-hero">
           <div className="profile-picture">
             {profile.primaryPhoto ? (
@@ -5868,7 +5878,7 @@ function ProfileScreen({
                   className={profileSubmitted && !profile.email.trim() ? "field-error" : ""}
                   type="email"
                   value={profile.email}
-                  onChange={(e) => updateProfile({ email: e.target.value })}
+                  readOnly title="Email identifies this local profile"
                 />
               </label>
             </div>
@@ -6088,7 +6098,7 @@ function ProfileScreen({
               <div className="profile-event-list">
                 {upcomingProfileEvents.map((event) => (
                   <button key={event.id} onClick={() => openEvent(event)}>
-                    <img src={event.image} alt="" onError={handleEventImageError} />
+                    <img loading="lazy" src={event.image} alt="" onError={handleEventImageError} />
                     <span>
                       <small>{event.date}</small>
                       <strong>{event.title}</strong>
@@ -6113,7 +6123,7 @@ function ProfileScreen({
                   .filter((event) => saved.includes(event.id))
                   .map((event) => (
                     <button key={event.id} onClick={() => openEvent(event)}>
-                      <img src={event.image} alt="" onError={handleEventImageError} />
+                      <img loading="lazy" src={event.image} alt="" onError={handleEventImageError} />
                       <span>
                         <small>{event.category} · Saved for later</small>
                         <strong>{event.title}</strong>
@@ -6139,7 +6149,7 @@ function ProfileScreen({
                   className="past-event is-attended"
                   onClick={() => openEvent(event)}
                 >
-                  <img src={event.image} alt="" onError={handleEventImageError} />
+                  <img loading="lazy" src={event.image} alt="" onError={handleEventImageError} />
                   <span>
                     <small>{event.date}</small>
                     <strong>{event.title}</strong>
@@ -6245,7 +6255,13 @@ function ProfileScreen({
           <h2>Recommendation preferences</h2>
           <p>These preferences affect ranking. Use Explore filters for strict limits.</p>
           <div className="ranking-preferences">
-            <label>Ticket budget
+            <label>Buddy plans
+              <select disabled={!editing} value={profile.socialStyle??""} onChange={e=>updateProfile({socialStyle:e.target.value})}>
+                <option value="">Any group</option>
+                {styles.map(style=><option key={style}>{style}</option>)}
+              </select>
+            </label>
+            <label>Event budget
               <select disabled={!editing} value={profile.budget ?? ""}
                 onChange={e => updateProfile({budget: e.target.value === "" ? undefined : Number(e.target.value)})}>
                 <option value="">Any price</option>
@@ -6499,12 +6515,18 @@ function EmptyState({
 }
 
 function readEvents(): EventItem[] {
+  const local:EventItem[]=[]
   try {
-    const hosted = JSON.parse(safeGetLocalStorage("plug-hosted") ?? "[]")
-    return [...hosted.filter((e: EventItem) => e?.owner && e.id.startsWith("created-") && e.dateValue), ...events]
-  } catch {
-    return events
-  }
+    for(const key of Object.keys(localStorage)) {
+      if(key!=="plug-hosted" && !(key.startsWith("plug:")&&key.endsWith(":plug-hosted")))continue
+      const listings=JSON.parse(localStorage.getItem(key) || "[]") as EventItem[]
+      for(const event of listings){
+        if(event?.owner && event.id.startsWith("created-") && event.dateValue)
+          local.push({...event,owner:key===namespace+"plug-hosted"})
+      }
+    }
+  } catch { /* Local storage may be disabled. */ }
+  return [...local,...events]
 }
 
 function readActivity(events: EventItem[], key: string, fallback: string[]): string[] {
@@ -6516,8 +6538,34 @@ function readActivity(events: EventItem[], key: string, fallback: string[]): str
   }
 }
 
+function readRecord<T>(key:string):Record<string,T> {
+  try {
+    const data=JSON.parse(safeGetLocalStorage(key) || "{}")
+    return data && typeof data==="object" && !Array.isArray(data) ? data : {}
+  } catch {return {}}
+}
+
 export default function App() {
-  const [screen, setScreen] = useState<Screen>("welcome")
+  const [session,setSession]=useState(0)
+  return <Session key={session} resume={session>0} switchTo={(email)=>{
+    namespace=email===defaultUserProfile.email?"":"plug:"+email+":"
+    setSession(n=>n+1)
+  }}/>
+}
+
+function Session({resume,switchTo}:{resume:boolean;switchTo:(email:string)=>void}) {
+  const [screen, setScreen] = useState<Screen>(resume?"home":"welcome")
+  const [opinions,setOpinions]=useState<Opinions>(()=>readRecord("opinions"))
+  const [groups,setGroups]=useState<Record<string,string[]>>(()=>readRecord("groups"))
+  useEffect(()=>{safeSetLocalStorage("opinions",JSON.stringify(opinions))},[opinions])
+  useEffect(()=>{safeSetLocalStorage("groups",JSON.stringify(groups))},[groups])
+  const [now,setNow]=useState(Date.now)
+  useEffect(()=>{
+    const tick=()=>setNow(Date.now())
+    const timer=setInterval(tick,30000)
+    window.addEventListener("focus",tick)
+    return ()=>{clearInterval(timer);window.removeEventListener("focus",tick)}
+  },[])
   const [eventItems, setEventItems] = useState<EventItem[]>(readEvents)
   useEffect(() => {
     const hosted = eventItems.filter(e => e.owner)
@@ -6533,7 +6581,7 @@ export default function App() {
   const [selectedEvent, setSelectedEvent] = useState(events[0])
   const [eventOrigin, setEventOrigin] = useState<Screen>("explore")
   const [saved, setSaved] = useState(() => readActivity(eventItems, "plug-saved", []))
-  const [going, setGoing] = useState(() => readActivity(eventItems, "plug-going", [
+  const [going, setGoing] = useState(() => readActivity(eventItems, "plug-going", namespace ? [] : [
     "maple",
     "study-cafe",
     "market",
@@ -6557,7 +6605,7 @@ export default function App() {
   const [messagesByPerson, setMessagesByPerson] = useState<
     Record<string, Message[]>
   >({ leo: initialMessages })
-  const [chatContacts, setChatContacts] = useState<string[]>([])
+  const [chatContacts, setChatContacts] = useState<string[]>(()=>Array.from(new Set(Object.values(groups).flat())))
   const [conversationOrder, setConversationOrder] = useState<string[]>([])
   const [sharedUnread, setSharedUnread] = useState<string[]>([])
   const [processedProfiles, setProcessedProfiles] = useState<
@@ -6579,9 +6627,13 @@ export default function App() {
     useState<PermissionName | null>(null)
   const pendingPermissionAction = useRef<(() => void) | null>(null)
   const [shareEvent, setShareEvent] = useState<EventItem | null>(null)
-  const [sharedEvents, setSharedEvents] = useState<
-    Record<string, SharedEventMessage[]>
-  >({})
+  const [sharedEvents, setSharedEvents] = useState<Record<string, SharedEventMessage[]>>(()=>{
+    const chats:Record<string,SharedEventMessage[]>={}
+    eventItems.forEach((event,index)=>{
+      for(const id of groups[event.id] || []) (chats[id]??=[]).push({event,id:index,time:"Group plan"})
+    })
+    return chats
+  })
   const [toast, setToast] = useState("")
   const hasUserProfileUpdateRef = useRef(false)
   useEffect(() => {
@@ -6615,6 +6667,7 @@ export default function App() {
           (storedCategories.includes("Other") ? stored.customCategory : "") ||
           ""
         setUserProfile({
+          socialStyle: stored.socialStyle,
           discoverable: stored.discoverable,
           budget: stored.budget,
           preferredTime: stored.preferredTime,
@@ -6658,35 +6711,25 @@ export default function App() {
     setUserProfile((current) => ({ ...current, ...changes }))
   }
   const completeAuth = (details: AuthDetails) => {
-    if (screen === "signup") {
-      setGoing([])
-      setSaved([])
-      setEventItems(events)
-    }
-    const photo = details.profilePhoto
-    const photos = screen === "signup" ? (photo ? [photo] : []) : userProfile.photos
-    updateUserProfile({
-      ...(screen === "signup" ? { budget: undefined, preferredTime: undefined, discoverable: true } : {}),
-      ...(details.name ? { name: details.name } : {}),
-      ...(details.username
-        ? { username: details.username.replace(/^@/, "") }
-        : {}),
-      email: details.email,
-      ...(details.age ? { age: details.age } : {}),
-      ...(details.location ? { location: details.location } : {}),
-      ...(details.bio ? { bio: details.bio } : {}),
-      ...(details.detail !== undefined ? { detail: details.detail } : {}),
-      ...(details.interests ? { interests: details.interests } : {}),
-      ...(details.favoriteCategories
-        ? { favoriteCategories: details.favoriteCategories }
-        : {}),
-      ...(details.customInterest !== undefined
-        ? { customInterest: details.customInterest }
-        : {}),
-      photos,
-      primaryPhoto: screen === "signup" ? photo || "" : userProfile.primaryPhoto,
-    })
-    navigate("home")
+    const email=details.email.trim().toLowerCase()
+    const previous=namespace
+    namespace=email===defaultUserProfile.email?"":"plug:"+email+":"
+    const exists=!namespace || Boolean(safeGetLocalStorage("plug-user-profile"))
+    let error=""
+    if(screen==="signup" && !details.demo) {
+      if(exists) error="This profile exists. Use Log in."
+      else {
+        const photo=details.profilePhoto
+        const profile:UserProfile={
+          ...defaultUserProfile,...details,email,
+          primaryPhoto:photo||"", photos:photo?[photo]:[],
+        }
+        if(!persistUserProfile(profile))error="Unable to store this profile. Check browser storage."
+      }
+    } else if(!exists) error="Profile not found on this device. Create a profile first."
+    namespace=previous
+    if(error){setToast(error);window.setTimeout(()=>setToast(""),3500);return}
+    switchTo(email)
   }
   const navigate = (next: Screen) => {
     setScreen(next)
@@ -6765,12 +6808,16 @@ export default function App() {
     setToast(saving ? "Saved to Profile" : "Removed from Saved Events")
     window.setTimeout(() => setToast(""), 1800)
   }
-  const toggleGoing = (id: string) =>
+  const toggleGoing = (id: string) => {
+    const event=eventItems.find(item=>item.id===id)
+    if (!event || isEventPast(event))return
+    if(!going.includes(id))setOpinions(prev=>({...prev,[id]:{}}))
     setGoing((current) =>
       current.includes(id)
         ? current.filter((eventId) => eventId !== id)
         : [...current, id],
     )
+  }
   const friendshipStatus = (id: string): FriendshipStatus =>
     friends.includes(id)
       ? "friends"
@@ -6831,6 +6878,7 @@ export default function App() {
   }
   const sendSharedEvent = (ids: string[]) => {
     if (!shareEvent) return
+    setGroups(prev=>({...prev,[shareEvent.id]:Array.from(new Set([...(prev[shareEvent.id]||[]),...ids]))}))
     setSharedEvents((current) => {
       const next = { ...current }
       ids.forEach((id) => {
@@ -6871,13 +6919,20 @@ export default function App() {
       (person): person is Person =>
         person !== undefined && !blocked.includes(person.id),
     )
+  const plans = eventItems.filter(e=>going.includes(e.id))
+  const upcoming = plans.filter(e=>interval(e)[1]>now).sort((a,b)=>interval(a)[0]-interval(b)[0])
   const today = useLocalTodayIso()
   const eventMatchMap = useMemo(
-    () => buildEventMatchMap(eventItems, userProfile, saved, going, today),
-    [eventItems, userProfile, saved, going, today],
+    () => buildEventMatchMap(namespace ? eventItems : [...eventItems,...pastEvents], userProfile, saved, going, today, opinions, now),
+    [eventItems, userProfile, saved, going, today, opinions, now],
   )
   const themed = (content: React.ReactNode) => (
-    <div className={`theme-shell theme-${theme}`}>
+    <div className={`theme-shell theme-${theme}`} onErrorCapture={e=>{
+      const img=e.target
+      if(img instanceof HTMLImageElement && !img.src.startsWith("data:image/svg+xml")){
+        img.src=img.closest(".event-image,.detail-image,.dashboard-popular-grid,.share-event-preview")?eventPlaceholder:avatarFallback
+      }
+    }}>
       {content}
       {pendingPermission && (
         <PermissionDialog
@@ -6940,6 +6995,9 @@ export default function App() {
   if (screen === "notifications")
     return themed(
       <NotificationsScreen
+        reminders={upcoming}
+        listings={eventItems}
+        groups={groups}
         back={() => navigate("home")}
         requests={people.filter((person) =>
           friendRequests.includes(person.id),
@@ -6990,7 +7048,7 @@ export default function App() {
         openEvent={openEvent}
         navigate={navigate}
         share={setShareEvent}
-        hasNotifications={friendRequests.length > 0 || matchUnread}
+        hasNotifications={friendRequests.length > 0 || matchUnread || upcoming.some(e=>interval(e)[0]-now<86400000)}
         unread={matchUnread}
         profile={userProfile}
       />,
@@ -6998,6 +7056,10 @@ export default function App() {
   if (screen === "detail")
     return themed(
       <EventDetail
+        opinion={opinions[selectedEvent.id]??{}}
+        changeOpinion={value=>setOpinions(prev=>({...prev,[selectedEvent.id]:value}))}
+        conflicts={upcoming.filter(e=>overlaps(e,selectedEvent))}
+        invited={friendPeople.filter(p=>groups[selectedEvent.id]?.includes(p.id)).map(p=>p.name)}
         event={selectedEvent}
         saved={saved.includes(selectedEvent.id)}
         going={going.includes(selectedEvent.id)}

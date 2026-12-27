@@ -208,7 +208,7 @@ export type Preferences = {
 }
 
 type Listing = Omit<EventItem, 'day' | 'date' | 'image'> & { dateValue: string }
-export type History = { id: string; category: string; going: boolean }[]
+export type History = { id: string; category: string; going: boolean; feedback?: number }[]
 
 export function features(user: Preferences, event: Listing, history: History) {
   const headline =
@@ -259,7 +259,8 @@ export function features(user: Preferences, event: Listing, history: History) {
     timeFit: user.preferredTime ? (slot === user.preferredTime ? 1 : -1) : 0,
     weekend: Number([0, 6].includes(new Date(event.dateValue + 'T12:00:00').getDay())),
     popularity: Math.min(1, Math.log1p(event.buddyCount) / 5),
-    saved: Number(prior.some((h) => !h.going)),
+    feedback: Math.sign(prior.reduce((n, h) => n + (h.feedback ?? 0), 0)),
+    saved: Number(prior.some((h) => !h.going && !h.feedback)),
     going: Number(prior.some((h) => h.going)),
   }
   const signals = [
@@ -269,6 +270,8 @@ export function features(user: Preferences, event: Listing, history: History) {
     values.going && 'similar plans',
     values.saved && 'similar saves',
     values.timeFit === 1 && slot,
+    values.feedback > 0 && 'positive reviews',
+    user.budget !== undefined && !values.overBudget && 'within budget',
     values.free && 'free entry',
   ]
   return { values, matchedSignals: [...new Set(signals.filter((s): s is string => !!s))] }

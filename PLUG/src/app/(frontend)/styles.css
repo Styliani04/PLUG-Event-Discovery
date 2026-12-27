@@ -8125,3 +8125,34 @@
   color: var(--forest);
   opacity: 1;
 }
+
+.plan-panel {
+  margin: 16px 0;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--cream);
+  color: var(--forest);
+  display: grid;
+  gap: 10px;
+  overflow-wrap: anywhere;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.plan-panel h2 { font-size: 17px; }
+.plan-panel a { text-decoration: underline; font-weight: 700; }
+.plan-panel small, .plan-hint { font-size: 12px; line-height: 1.5; }
+.plan-hint { margin: 12px 0; color: var(--forest); }
+.plan-tools { display: flex; flex-wrap: wrap; gap: 6px; }
+.plan-panel button, .plan-panel textarea {
+  border-radius: 12px;
+  padding: 10px;
+  color: var(--forest);
+  border: 1px solid var(--line);
+}
+.plan-tools button:first-child:not([aria-pressed]), .plan-tools button[aria-pressed=true] {
+  background: var(--forest);
+  color: var(--cream);
+}
+.ranking-preferences { flex-wrap: wrap; }
+.ranking-preferences label { min-width: 115px; }

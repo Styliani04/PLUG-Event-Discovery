@@ -56,3 +56,49 @@ test('custom interests and incidental words', () => {
       .matchedSignals.includes('Cooking'),
   )
 })
+
+import { interval, overlaps, externalLink } from '../src/plans.ts'
+import { pair, probability } from '../src/buddy.ts'
+import buddyWeights from '../src/buddyWeights.json' with { type: 'json' }
+
+test('dismissing hides a candidate, reviews and dismissals change related scores', () => {
+  const score = (n: number) =>
+    buildEventMatchMap(events, alex, [], [], today, { 'indie-rooftop': { stars: n } }).get('maple')!
+      .score
+  assert.ok(score(5) > score(3) && score(3) > score(1))
+  const hidden = buildEventMatchMap(events, alex, [], [], today, {
+    'indie-rooftop': { hidden: true },
+  })
+  assert.ok(!hidden.has('indie-rooftop'))
+  assert.ok(hidden.get('maple')!.score < score(3))
+  assert.equal([...hidden.values()].find((m) => m.rank === 1)?.local, true)
+})
+test('overnight events, end cutoff and adjacent plans', () => {
+  const a = { ...events[0], time: '23:00–02:00' }
+  const b = { ...events[1], dateValue: '2027-01-03', time: '01:30–02:30' }
+  assert.ok(overlaps(a, b))
+  assert.ok(!overlaps(a, { ...b, time: '02:00–03:00' }))
+  const end = interval(a)[1]
+  assert.equal(buildEventMatchMap([a], alex, [], [], b.dateValue, {}, end - 1).size, 1)
+  assert.equal(buildEventMatchMap([a], alex, [], [], b.dateValue, {}, end).size, 0)
+})
+test('creator links require HTTPS and no embedded credentials', () => {
+  assert.equal(externalLink('https://example.org/info'), 'https://example.org/info')
+  for (const link of [
+    'javascript:void(0)',
+    'http://example.org',
+    'https://user@example.org',
+    'bad',
+  ])
+    assert.equal(externalLink(link), '')
+})
+test('buddy preferences influence pair ranking', () => {
+  const a = { ...alex, socialStyle: 'Small group', preferredTime: 'Evening' }
+  assert.ok(
+    probability(pair(a, a, 19), buddyWeights) >
+      probability(
+        pair(a, { ...a, socialStyle: 'Open group', preferredTime: 'Morning' }, 19),
+        buddyWeights,
+      ),
+  )
+})

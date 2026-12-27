@@ -1,3 +1,5 @@
+import { pair, styles, probability } from '../src/buddy.ts'
+import { forest } from './forest.ts'
 // Run with Node 24. Both generation and fitting are deterministic.
 import { readFileSync, writeFileSync } from 'node:fs'
 import { gzipSync, gunzipSync } from 'node:zlib'
@@ -33,7 +35,7 @@ const hobbies = [
 const path = 'model/interactions.jsonl.gz'
 function generate() {
   const rows = []
-  for (let user = 0; user < 1800; user++) {
+  for (let user = 0; user < 3000; user++) {
     const group = pick(groups)
     const city = pick(templates).location.split(', ').at(-1)!
     const favoriteCategories = sample(group, 1 + Math.floor(random() * 3))
@@ -57,7 +59,7 @@ function generate() {
       budget: pick([0, 10, 15, 25, 40, 60, undefined]),
       preferredTime: pick(['Morning', 'Afternoon', 'Evening', 'Evening', '']),
     }
-    const priority = templates
+    const priority = sample(templates, 24)
       .map((t) => {
         const probe = features(profile, { ...t, dateValue: '2027-01-01' }, []).values
         return {
@@ -69,20 +71,28 @@ function generate() {
       .map((r) => r.t)
     const history: History = priority
       .slice(0, Math.floor(random() * 6))
-      .map((e) => ({ id: e.id, category: e.category, going: random() < 0.4 }))
+      .map((e) => ({
+        id: e.id,
+        category: e.category,
+        going: random() < 0.4,
+        feedback: pick([-1, 0, 0, 0, 1]),
+      }))
     const enthusiasm = (random() - 0.5) * 1.8
     const traveler = random() < 0.2
     const candidates = templates.filter((t) => !history.some((h) => h.id === t.id))
     // Give local listings more exposure, with a mix of out-of-town options.
-    const local = candidates.filter((t) => t.location.endsWith(', ' + city))
+    const local = sample(
+      candidates.filter((t) => t.location.endsWith(', ' + city)),
+      5,
+    )
     const pool = [
       ...local,
       ...sample(
         candidates.filter((t) => !local.includes(t)),
-        12 - local.length,
+        16 - local.length,
       ),
     ]
-    for (const t of sample(pool, 12)) {
+    for (const t of sample(pool, 16)) {
       const { image, ...base } = t
       const event = {
         ...base,
@@ -102,6 +112,7 @@ function generate() {
         enthusiasm +
         affinity +
         convenience +
+        1.2 * x.feedback +
         0.7 * x.saved +
         x.going +
         0.7 * x.popularity -
@@ -124,8 +135,8 @@ const rows = gunzipSync(readFileSync(path))
     const { user, profile, history, event, action } = JSON.parse(line)
     return { user, x: features(profile, event, history).values, y: Number(action !== 'skip') }
   })
-const train = rows.filter((r) => r.user < 1440)
-const test = rows.filter((r) => r.user >= 1440)
+const train = rows.filter((r) => r.user < 2400)
+const test = rows.filter((r) => r.user >= 2400)
 const keys = Object.keys(train[0].x) as (keyof Vector)[]
 const weights = Object.fromEntries(keys.map((k) => [k, 0])) as Vector
 for (let epoch = 0; epoch < 35; epoch++) {
@@ -144,10 +155,48 @@ function evaluate(score: (x: Vector) => number) {
   )
   return { logLoss: loss, precisionAt3: mean(top.map((r) => r.y)) }
 }
+seed = 1977
+const compare = forest(train, random)
 console.log({
+  forest: evaluate(compare),
   train: train.length,
   test: test.length,
   positiveRate: mean(test.map((r) => r.y)),
   baseline: evaluate(() => base),
   model: evaluate((x) => predict(x, weights)),
+})
+
+// Separate simulated pair outcomes. Split by the profile seeking company.
+const profiles = gunzipSync(readFileSync(path))
+  .toString()
+  .trim()
+  .split('\n')
+  .filter((_, i) => i % 16 === 0)
+  .map((line) => ({ ...JSON.parse(line).profile, socialStyle: pick(styles) }))
+const pairs = profiles.flatMap((a, i) => {
+  const pool = i < 2400 ? profiles.slice(0, 2400) : profiles.slice(2400)
+  return Array.from({ length: 6 }, () => {
+    let b = pick(pool)
+    while (a === b) b = pick(pool)
+    const x = pair(a, b, pick([9, 14, 20]))
+    const y = Number(random() < probability(x, [-2.3, 0.85, 0.58, 0.7, 0.5, 0.4, 0.68]))
+    return { i, x, y }
+  })
+})
+const w = Array(7).fill(0)
+for (let epoch = 0; epoch < 20; epoch++) {
+  for (const { i, x, y } of pairs) {
+    if (i >= 2400) continue
+    const err = y - probability(x, w)
+    x.forEach((v, j) => (w[j] += (0.045 / (epoch + 1)) * err * v))
+  }
+}
+writeFileSync('src/buddyWeights.json', JSON.stringify(w) + '\n')
+const buddyTest = pairs.filter((r) => r.i >= 2400)
+const rate = mean(pairs.filter((r) => r.i < 2400).map((r) => r.y))
+console.log({
+  buddyLoss: mean(
+    buddyTest.map(({ x, y }) => -Math.log(y ? probability(x, w) : 1 - probability(x, w))),
+  ),
+  constantLoss: mean(buddyTest.map(({ y }) => -Math.log(y ? rate : 1 - rate))),
 })
