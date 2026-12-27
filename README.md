@@ -4,17 +4,15 @@ Team 75 · Stella Moumtzi (3220127) and Anais Farchat (3220280)
 
 PLUG suggests events, organizes plans and helps people find company. This version runs the event recommender locally in the browser. The original [AI Studio mockup](https://plug-mockup.ai.studio) and [Part 2 evaluation](PLUG_Prototype_Evaluation_Report.pdf) document the earlier prototype.
 
-## Run the app
+## Open PLUG without installing anything
 
-Use Node.js 24 and run these commands from the repository root. The trained model is included.
+1. Open [index.html](./index.html) at the top level of this repository and click **Download raw file** on GitHub. If you downloaded the whole repository, extract the ZIP first.
+2. Double-click the downloaded **index.html** to open it in a browser. The file inside the `PLUG` folder is the developer entry point.
+3. Choose **Log in**, keep the prefilled email, enter a fictional password and open **Explore**.
 
-```sh
-cd PLUG
-npm install
-npm run dev
-```
+The standalone file includes the app, styles and trained recommendation model. You can try it without Node.js, npm or a server. External photos and fonts require internet access. Some managed browsers restrict local HTML files or local storage.
 
-Open http://localhost:3000. Use fictional details only. This is a single-profile local demo. **Log in** with the prefilled email and a test password, or create a fictional profile in a fresh browser session. Signing up replaces local profile and event activity.
+Use fictional details only. This is a single-profile local demo. **Log in** with the prefilled email and a test password, or create a fictional profile in a fresh browser session. Signing up replaces local profile and event activity.
 
 ### Try two different recommendations
 
@@ -22,6 +20,18 @@ Open http://localhost:3000. Use fictional details only. This is a single-profile
 2. In Profile → Edit, change the city to Berlin, ticket budget to Free and start time to Evening. Tap Done. Explore should favor local, free evening events. The budget is a preference. Set a maximum price of zero in Explore to see only free events.
 3. Save an event. Other events in that category receive a boost. Mark an event as going and it leaves recommendations and appears on the calendar. Undo Going in its details to restore eligibility.
 4. In a separate fresh browser session, create a profile in Rotterdam with Tech meetups and Tech & gaming. In testing, AI & LLM Student Buildathon ranked first.
+
+## Optional developer setup
+
+To edit the source or run the checks below, use Node.js 24 and run these commands from the repository root.
+
+```sh
+cd PLUG
+npm install
+npm run dev
+```
+
+Open http://localhost:3000. The root HTML file is a snapshot. Changes to the source or model appear in the development server and require a new standalone export to appear in the downloaded file.
 
 ## 1. Generate synthetic data
 
