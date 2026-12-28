@@ -1,5 +1,6 @@
 'use client'
 
+import defaultProfilePhoto from "../../alex.webp?inline"
 import { catalogFor, changes, details, syncUpdates, type EventNotice, type WatchState } from "../../updates"
 import { type EventItem } from "../../catalog"
 import { interestKeywordMap, normalizeLookup } from "../../features"
@@ -145,7 +146,7 @@ const handleEventImageError = (
   img.src = eventPlaceholder
 }
 
-const defaultProfilePhoto =
+const legacyProfilePhoto =
   "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=700&q=85"
 
 const interestOptions = [
@@ -5048,11 +5049,13 @@ function SwipeScreen({
 }
 
 function MatchScreen({
+  profile,
   event,
   person,
   chat,
   continueSwiping,
 }: {
+  profile: UserProfile
   event: EventItem
   person: Person
   chat: () => void
@@ -5077,10 +5080,10 @@ function MatchScreen({
         <div className="matched-faces">
           <div>
             <img
-              src="https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=500&q=85"
-              alt="Alex"
+              src={profile.primaryPhoto || avatarFallback}
+              alt={profile.name}
             />
-            <span>Alex</span>
+            <span>{profile.name.split(" ")[0]}</span>
           </div>
           <span className="match-heart">
             <Icon name="heart" size={27} />
@@ -6695,8 +6698,9 @@ function Session({resume,switchTo}:{resume:boolean;switchTo:(email:string)=>void
         safeGetLocalStorage("plug-user-profile") || "null",
       ) as (Partial<UserProfile> & { customCategory?: string }) | null
       if (stored) {
+        const restorePhoto = (photo: string) => !namespace && photo === legacyProfilePhoto ? defaultProfilePhoto : photo
         const photos = Array.isArray(stored.photos)
-          ? stored.photos.filter((photo): photo is string => typeof photo === "string")
+          ? stored.photos.filter((photo): photo is string => typeof photo === "string").map(restorePhoto)
           : defaultUserProfile.photos
         const storedInterests = Array.isArray(stored.interests)
           ? stored.interests
@@ -6735,8 +6739,8 @@ function Session({resume,switchTo}:{resume:boolean;switchTo:(email:string)=>void
           customInterest,
           photos,
           primaryPhoto:
-            stored.primaryPhoto && photos.includes(stored.primaryPhoto)
-              ? stored.primaryPhoto
+            stored.primaryPhoto && photos.includes(restorePhoto(stored.primaryPhoto))
+              ? restorePhoto(stored.primaryPhoto)
               : photos[0] || "",
         })
       }
@@ -7180,6 +7184,7 @@ function Session({resume,switchTo}:{resume:boolean;switchTo:(email:string)=>void
   if (screen === "match")
     return themed(
       <MatchScreen
+        profile={userProfile}
         event={matchedEvent}
         person={matchedPerson}
         chat={() => startChat(matchedPerson, matchedEvent, "match")}

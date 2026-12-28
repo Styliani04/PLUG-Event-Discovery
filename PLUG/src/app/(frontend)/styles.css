@@ -2044,6 +2044,7 @@
   padding: 0 18px 100px;
 }
 .explore .top-header {
+  padding-top: calc(16px + env(safe-area-inset-top));
   margin: 0 -18px;
   border-bottom: 0;
 }
