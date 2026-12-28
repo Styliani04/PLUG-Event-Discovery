@@ -7,7 +7,7 @@ import { pair, probability, styles, times } from "../../buddy"
 import buddyWeights from "../../buddyWeights.json"
 import { interval, overlaps, externalLink } from "../../plans"
 import { buildEventMatchMap, type Opinions } from "../../recommend"
-import { useEffect, useMemo, useRef, useState } from "react"
+import { useLayoutEffect, useEffect, useMemo, useRef, useState } from "react"
 
 type Screen =
   | "welcome"
@@ -5724,6 +5724,7 @@ function ProfileScreen({
     updateProfile({ photos })
   }
   const finishEditing = () => {
+    window.scrollTo({ top: 0, behavior: "instant" })
     if (!editing) {
       setProfileSubmitted(false)
       setEditing(true)
@@ -5749,9 +5750,9 @@ function ProfileScreen({
     setEditing(false)
   }
   return (
-    <div className="screen profile-screen">
+    <div className={editing ? "screen profile-screen editing" : "screen profile-screen"}>
       <TopHeader
-        title="Profile"
+        title={editing ? "Edit profile" : "Profile"}
         action={
           <button className="text-button" onClick={finishEditing}>
             {editing ? "Done" : "Edit"}
@@ -5869,7 +5870,7 @@ function ProfileScreen({
               {profile.location} · Joined this spring
             </p>
           )}
-          <div className="profile-social-stats">
+          {!editing && <div className="profile-social-stats">
             <button onClick={() => setSocialTab("friends")}>
               <strong>{visibleFriends.length}</strong>
               <span>Friends</span>
@@ -5878,7 +5879,7 @@ function ProfileScreen({
               <strong>{visibleRequests.length}</strong>
               <span>Requests</span>
             </button>
-          </div>
+          </div>}
         </div>
         <section className="profile-section profile-photo-section">
           <div className="section-heading">
@@ -5947,6 +5948,7 @@ function ProfileScreen({
             )}
           </div>
         </section>
+        {!editing && <>
         <section className="profile-section social-list-section">
           <button
             className="find-friends-entry"
@@ -6121,21 +6123,25 @@ function ProfileScreen({
             </div>
           )}
         </section>
+        </>}
         <section className="profile-section">
           <div className="section-heading">
             <h2>About me</h2>
             {editing && <span className="editing-label">Required</span>}
           </div>
           {editing ? (
+            <label className="bio-field">Short bio
             <textarea
               value={profile.bio}
               onChange={(e) => updateProfile({ bio: e.target.value })}
               rows={4}
             />
+            </label>
           ) : (
             <p>{profile.bio}</p>
           )}
           {editing ? (
+            <label className="bio-field">My event-going style
             <textarea
               className="profile-detail-editor"
               value={profile.detail}
@@ -6143,6 +6149,7 @@ function ProfileScreen({
               rows={4}
               placeholder="Tell people what going to an event with you is like"
             />
+            </label>
           ) : (
             <p className="own-profile-detail">{profile.detail}</p>
           )}
@@ -6285,6 +6292,7 @@ function ProfileScreen({
               )}
           </div>
         </section>
+        {!editing && <>
         <section className="profile-section theme-section">
           <div className="section-heading">
             <div>
@@ -6444,6 +6452,7 @@ function ProfileScreen({
         <button className="logout-button" onClick={logout}>
           Log out
         </button>
+        </>}
       </main>
       <BottomNav active="profile" navigate={navigate} unread={unread} />
     </div>
@@ -6516,6 +6525,9 @@ type Conversations = {
 
 export default function App() {
   const [session,setSession]=useState(0)
+  useLayoutEffect(() => {
+    if (session) window.scrollTo({ top: 0, behavior: "instant" })
+  }, [session])
   return <Session key={session} resume={session>0} switchTo={(email)=>{
     namespace=email===defaultUserProfile.email?"":"plug:"+email+":"
     setSession(n=>n+1)
