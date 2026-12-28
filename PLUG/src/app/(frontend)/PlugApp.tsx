@@ -1127,22 +1127,10 @@ const mergeAttendedEventHistory = (
   )
 }
 
-const demoPresets = [
-  { interests: ["Jazz"], favoriteCategories: ["Music & concerts"],
-    bio: "I collect jazz records.", detail: "Looking for live music and vinyl nights." },
-  { interests: ["Tech meetups"], favoriteCategories: ["Tech & gaming"],
-    bio: "Software developer.", detail: "I enjoy coding and open source projects." },
-]
-const professorProfile: UserProfile = {
-  ...defaultUserProfile, ...demoPresets[0], location: "Rotterdam",
-  name: "Sam Rivera", username: "samrivera", email: "sam@example.com",
-}
-const demoStorage = new Map<string, string>()
 let namespace = ""
 const safeSetLocalStorage = (key: string, value: string): boolean => {
   try {
-    if (namespace === "professor") demoStorage.set("localStorage:" + key, value)
-    else localStorage.setItem(namespace+key, value)
+    localStorage.setItem(namespace+key, value)
     return true
   } catch {
     return false
@@ -1151,7 +1139,6 @@ const safeSetLocalStorage = (key: string, value: string): boolean => {
 
 const safeGetLocalStorage = (key: string): string | null => {
   try {
-    if (namespace === "professor") return demoStorage.get("localStorage:" + key) ?? null
     return localStorage.getItem(namespace+key)
   } catch {
     return null
@@ -1160,8 +1147,7 @@ const safeGetLocalStorage = (key: string): string | null => {
 
 const safeSetSessionStorage = (key: string, value: string): boolean => {
   try {
-    if (namespace === "professor") demoStorage.set("sessionStorage:" + key, value)
-    else sessionStorage.setItem(namespace+key, value)
+    sessionStorage.setItem(namespace+key, value)
     return true
   } catch {
     return false
@@ -1170,7 +1156,6 @@ const safeSetSessionStorage = (key: string, value: string): boolean => {
 
 const safeGetSessionStorage = (key: string): string | null => {
   try {
-    if (namespace === "professor") return demoStorage.get("sessionStorage:" + key) ?? null
     return sessionStorage.getItem(namespace+key)
   } catch {
     return null
@@ -1584,11 +1569,9 @@ function BottomNav({
 }
 
 function Welcome({
-  onDemo,
   onSignUp,
   onLogin,
 }: {
-  onDemo: () => void
   onSignUp: () => void
   onLogin: () => void
 }) {
@@ -1611,9 +1594,6 @@ function Welcome({
         </p>
         <Button onClick={onSignUp}>
           Plug me in <Icon name="chevron" />
-        </Button>
-        <Button variant="secondary" onClick={onDemo}>
-          <Icon name="spark" /> Professor demo
         </Button>
         <button className="welcome-login" onClick={onLogin}>
           Already have an account? <strong>Log in</strong>
@@ -3292,7 +3272,6 @@ function HomeDashboard({
 }
 
 function Explore({
-  tryPreset,
   eventMatchMap,
   saved,
   going,
@@ -3313,7 +3292,6 @@ function Explore({
   unread: boolean
   share: (event: EventItem) => void
   profile: UserProfile
-  tryPreset?: (changes: Partial<UserProfile>) => void
   eventMatchMap: Matches
 }) {
   const [query, setQuery] = useState("")
@@ -3516,30 +3494,6 @@ function Explore({
           </button>
         }
       />
-      {tryPreset ? (
-        <section className="demo-controls">
-          <div>
-            <strong>Professor demo · {profile.location}</strong>
-            <p>Switch interests to compare top matches. Reload to reset.</p>
-          </div>
-          {demoPresets.map(preset => (
-            <button key={preset.interests[0]}
-              aria-pressed={profile.interests.length === 1 && profile.interests[0] === preset.interests[0]}
-              onClick={() => {
-                clearFilters()
-                setFiltersOpen(false)
-                tryPreset({ ...preset, customInterest: "" })
-              }}>
-              {preset.interests[0]}
-            </button>
-          ))}
-          {!hasActiveDiscoveryInputs && feedMode === "recommended" && (
-            <h1 aria-live="polite">
-              {featuredEvent ? `Top pick · ${featuredEvent.title}` : "No local picks available"}
-            </h1>
-          )}
-        </section>
-      ) : (
       <section className="explore-heading">
         <div className="kicker">
           <Icon name="spark" size={14} />
@@ -3551,7 +3505,6 @@ function Explore({
           <em>showing up for.</em>
         </h1>
       </section>
-      )}
       <div className="search-row">
         <label className="search-box">
           <Icon name="search" />
@@ -6524,7 +6477,6 @@ function EmptyState({
 }
 
 function readHosted(): EventItem[] {
-  if (namespace === "professor") return JSON.parse(safeGetLocalStorage("plug-hosted") || "[]")
   const local:EventItem[]=[]
   try {
     for(const key of Object.keys(localStorage)) {
@@ -6568,15 +6520,13 @@ type Conversations = {
 export default function App() {
   const [session,setSession]=useState(0)
   return <Session key={session} resume={session>0} switchTo={(email)=>{
-    demoStorage.clear()
-    namespace = email === "professor" ? "professor" :
-      email === defaultUserProfile.email ? "" : "plug:" + email + ":"
+    namespace=email===defaultUserProfile.email?"":"plug:"+email+":"
     setSession(n=>n+1)
   }}/>
 }
 
 function Session({resume,switchTo}:{resume:boolean;switchTo:(email:string)=>void}) {
-  const [screen, setScreen] = useState<Screen>(!resume ? "welcome" : namespace === "professor" ? "explore" : "home")
+  const [screen, setScreen] = useState<Screen>(resume?"home":"welcome")
   const [opinions,setOpinions]=useState<Opinions>(()=>readRecord("opinions"))
   const [groups,setGroups]=useState<Record<string,string[]>>(()=>readRecord("groups"))
   useEffect(()=>{if(resume)safeSetLocalStorage("opinions",JSON.stringify(opinions))},[opinions,resume])
@@ -6616,7 +6566,7 @@ function Session({resume,switchTo}:{resume:boolean;switchTo:(email:string)=>void
   },[selection.id])
   const [theme, setThemeState] = useState<Theme>("dark")
   const [userProfile, setUserProfile] =
-    useState<UserProfile>(namespace === "professor" ? professorProfile : defaultUserProfile)
+    useState<UserProfile>(defaultUserProfile)
   const [blocked, setBlocked] = useState<string[]>([])
   const [eventOrigin, setEventOrigin] = useState<Screen>("explore")
   const [saved, setSaved] = useState(() => readActivity("plug-saved", []))
@@ -7019,7 +6969,6 @@ function Session({resume,switchTo}:{resume:boolean;switchTo:(email:string)=>void
   if (screen === "welcome")
     return themed(
       <Welcome
-        onDemo={() => switchTo("professor")}
         onSignUp={() => navigate("signup")}
         onLogin={() => navigate("login")}
       />,
@@ -7315,7 +7264,6 @@ function Session({resume,switchTo}:{resume:boolean;switchTo:(email:string)=>void
     )
   return themed(
       <Explore
-        tryPreset={namespace === "professor" ? updateUserProfile : undefined}
         eventMatchMap={eventMatchMap}
         saved={saved}
         going={going}

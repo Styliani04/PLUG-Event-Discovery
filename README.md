@@ -8,13 +8,9 @@ PLUG suggests events, organizes plans and helps people find company. This versio
 
 1. Open [index.html](./index.html) at the top level of this repository and click **Download raw file** on GitHub. If you downloaded the whole repository, extract the ZIP first.
 2. Double-click the downloaded **index.html** to open it in a browser.
-3. Choose **Professor demo** to open personalized recommendations immediately.
+3. Choose **Plug me in** to create a profile, or choose **Log in** and use the prefilled email with a fictional password.
 
-### Professor walkthrough
-
-Sam Rivera starts in Rotterdam with a Jazz profile. Note the top pick and its matching signals. Select **Tech meetups** to switch the interests, preferred category and profile text while keeping the city fixed. Look for a coding event in place of a music event. Switch back to **Jazz** to compare. The app computes both lists using the trained event model. Exact choices depend on the date and your activity.
-
-Demo changes last only in memory. Reload and select **Professor demo** to start over. To try the regular flow, choose **Plug me in** and watch the four setup sections fill in as you complete them. Alternatively, choose **Log in** with the prefilled email and a fictional password.
+PLUG uses the same mobile layout on every screen. On wider displays, the app stays centered at 480 pixels wide.
 
 The standalone file includes the app, styles and both trained recommendation models. You can try it without Node.js, npm or a server. External photos and fonts require internet access. Some managed browsers restrict local HTML files or local storage.
 
@@ -119,7 +115,7 @@ Scores refresh when the profile, saves, plans, ratings or dismissals change. Mod
 
 ## 4. Interface checks and fixes
 
-Run `npm test`, `npm run lint` and `npm run build` in PLUG. Twelve regression tests cover classification metrics, scoring, activity, eligibility, custom interests, feedback, overnight conflicts, external links, buddy preferences, catalog renewal, leap days and organizer notices. Browser checks used Chromium at widths of 320, 390, 768 and 1280 pixels with external images and fonts blocked. They covered switching demo interests, resetting the demo, signup progress and navigation. Home and Explore use multiple columns on larger screens.
+Run `npm test`, `npm run lint` and `npm run build` in PLUG. Twelve regression tests cover classification metrics, scoring, activity, eligibility, custom interests, feedback, overnight conflicts, external links, buddy preferences, catalog renewal, leap days and organizer notices. Browser checks used Chromium at widths of 320, 390, 480, 768, 1280 and 1440 pixels with external images and fonts blocked. They covered signup progress, login, navigation and the mobile layout on larger screens.
 
 - Restored the Vite entry page and moved quick date options onto the active Explore screen. Tonight includes starts from 18:00 today. This weekend means the remaining Saturday and Sunday of this week. The date picker compares the full local date, including year.
 - Fixed login clearing interests and categories. Verified signup, edits, ranking changes and saved events after reload.
