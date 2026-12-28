@@ -401,7 +401,7 @@
 .auth-screen:before {
   content: '';
   position: absolute;
-  top: -125px;
+  top: -230px;
   right: -135px;
   width: 310px;
   height: 310px;
@@ -451,6 +451,7 @@
   line-height: 1.6;
 }
 .auth-form {
+  grid-template-columns: minmax(0, 1fr);
   margin-top: 27px;
   display: grid;
   gap: 16px;
@@ -461,6 +462,7 @@
   gap: 9px;
 }
 .auth-identity-row > label {
+  grid-template-columns: minmax(0, 1fr);
   min-width: 0;
   display: grid;
   gap: 7px;
@@ -524,7 +526,6 @@
 }
 .auth-photo-field > button {
   min-height: 40px;
-  min-height: 30px;
   padding: 0 9px;
   border: 1px solid var(--sage);
   border-radius: 9px;
@@ -534,6 +535,7 @@
   font-weight: 800;
 }
 .onboarding-profile-fields {
+  grid-template-columns: minmax(0, 1fr);
   padding-top: 4px;
   display: grid;
   gap: 17px;
@@ -557,6 +559,7 @@
 }
 .onboarding-text-field,
 .onboarding-choice-field {
+  grid-template-columns: minmax(0, 1fr);
   display: grid;
   gap: 7px;
   color: var(--forest);
@@ -637,6 +640,7 @@
   font-weight: 700;
 }
 .auth-input {
+  min-width: 0;
   min-height: 50px;
   padding: 0 13px;
   border: 1px solid var(--line);
@@ -2390,10 +2394,12 @@
   font-weight: 700;
 }
 .section-heading > button {
+  min-height: 40px;
+  flex-shrink: 0;
   border: 0;
   color: var(--forest);
   background: transparent;
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 700;
 }
 .event-card {
@@ -2419,6 +2425,8 @@
   object-fit: cover;
 }
 .match-tag {
+  max-width: calc(100% - 114px);
+  overflow-wrap: anywhere;
   position: absolute;
   top: 13px;
   left: 13px;
@@ -2435,6 +2443,7 @@
   text-transform: uppercase;
 }
 .match-tag svg {
+  flex-shrink: 0;
   color: var(--gold);
 }
 .save-button {
@@ -2592,7 +2601,7 @@
   border: 1px dashed var(--sage);
   border-radius: 18px;
   text-align: center;
-  background: rgba(255, 255, 255, 0.4);
+  background: var(--white);
 }
 .empty-state > span {
   width: 54px;
@@ -5885,7 +5894,7 @@
 }
 .home-create-hero small {
   color: var(--palette-3);
-  font-size: 7px;
+  font-size: 10px;
   font-weight: 800;
   letter-spacing: 0.09em;
   text-transform: uppercase;
@@ -5896,7 +5905,7 @@
 }
 .home-create-hero p {
   color: var(--palette-2);
-  font-size: 9px;
+  font-size: 12px;
 }
 .dashboard-section {
   margin-top: 28px;
@@ -6061,6 +6070,7 @@
   background: transparent;
 }
 .dashboard-popular-grid img {
+  max-width: none;
   width: calc(100% + 20px);
   height: 105px;
   margin: 0 -10px 9px;
@@ -6068,7 +6078,7 @@
 }
 .dashboard-popular-grid article > button:first-child > span {
   color: var(--gold);
-  font-size: 7px;
+  font-size: 10px;
   font-weight: 800;
   text-transform: uppercase;
 }
@@ -6078,8 +6088,10 @@
   color: var(--forest);
   font-family: var(--serif);
   font-size: 14px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow-wrap: anywhere;
 }
 .dashboard-popular-grid p {
   margin-top: 3px;
@@ -6976,11 +6988,11 @@
 }
 .connection-actions strong {
   color: var(--forest);
-  font-size: 8px;
+  font-size: 13px;
 }
 .connection-actions small {
   color: var(--muted);
-  font-size: 6px;
+  font-size: 11px;
 }
 .connection-actions > button > svg {
   color: var(--muted);
@@ -8181,36 +8193,13 @@
 .event-copy h3 { font-weight: 700; line-height: 1.2; }
 .onboarding-chip-list, .category-scroll { gap: 8px; }
 .onboarding-chip-list button, .category-scroll button { min-height: 38px; padding-inline: 12px; }
-.signup-progress {
-  position: sticky;
-  top: 0;
-  z-index: 4;
-  padding: 12px 0;
-  margin-bottom: var(--gap);
-  background: var(--cream);
-  color: var(--forest);
-  font-size: var(--caption);
-}
-.auth-screen { overflow-x: clip; }
-.signup-progress div {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 6px;
-  margin-top: 8px;
-}
-.signup-progress span {
-  border-top: 5px solid var(--line);
-  padding-top: 4px;
-  text-align: center;
-  font-size: 11px;
-}
-.signup-progress span[data-done=true] { border-color: var(--forest); font-weight: 700; }
-.auth-form :is(input,textarea,button) { scroll-margin-top: 100px; }
 .filter-button { min-height: 50px; }
 .friend-activity-list article > button span, .friend-activity-list small,
 .dashboard-popular-grid small, .recommended-feature-strip > b { font-size: 11px; }
 .friend-activity-list b, .dashboard-event-list strong { font-size: 14px; }
 @media (max-width: 359px) {
   .feed-toggle-icon { display: none; }
-  .auth-identity-row { grid-template-columns: 1fr; }
+}
+@media (max-width: 379px) {
+  .auth-identity-row, .connection-actions { grid-template-columns: 1fr; }
 }

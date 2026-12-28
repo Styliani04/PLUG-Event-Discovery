@@ -1664,16 +1664,23 @@ function AuthScreen({
   const [submitted, setSubmitted] = useState(false)
   const emailValid = /^\S+@\S+\.\S+$/.test(email)
   const passwordValid = password.length >= 8
-  const stages = [
-    { label: "Account", done: Boolean(displayName.trim() && username.trim().replace(/^@/, "") &&
-      emailValid && passwordValid && password === confirmPassword) },
-    { label: "Profile", done: Boolean(Number(age) >= 18 && location.trim() && bio.trim() && detail.trim()) },
-    { label: "Interests", done: Boolean(selectedInterests.length && selectedCategories.length &&
-      (!selectedInterests.includes("Other") || customInterest.trim())) },
-    { label: "Terms", done: accepted },
-  ]
-  const completed = stages.filter(stage => stage.done).length
-  const formValid = signingUp ? completed === stages.length : emailValid && Boolean(password)
+  const formValid = signingUp
+    ? Boolean(
+        displayName.trim() &&
+          username.trim().replace(/^@/, "") &&
+          emailValid &&
+          Number(age) >= 18 &&
+          location.trim() &&
+          bio.trim() &&
+          detail.trim() &&
+          selectedInterests.length > 0 &&
+          selectedCategories.length > 0 &&
+          (!selectedInterests.includes("Other") || customInterest.trim()) &&
+          passwordValid &&
+          password === confirmPassword &&
+          accepted,
+      )
+    : emailValid && Boolean(password)
   const submit = (event: React.FormEvent) => {
     event.preventDefault()
     setSubmitted(true)
@@ -1715,16 +1722,6 @@ function AuthScreen({
         <span />
       </header>
       <main>
-        {signingUp && (
-          <section className="signup-progress" aria-label="Account setup">
-            <strong role="status">{completed} of {stages.length} sections complete</strong>
-            <div>{stages.map(stage => (
-              <span key={stage.label} data-done={stage.done}>
-                {stage.done && "✓ "}{stage.label}
-              </span>
-            ))}</div>
-          </section>
-        )}
         <div className="auth-heading">
           <div className="kicker">
             <Icon name="spark" size={14} />
