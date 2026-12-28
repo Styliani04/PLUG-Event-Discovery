@@ -1554,6 +1554,7 @@ function BottomNav({
       {items.map((item) => (
         <button
           key={item.screen}
+          aria-current={active === item.screen ? "page" : undefined}
           className={active === item.screen ? "active" : ""}
           onClick={() => navigate(item.screen)}
         >
@@ -5312,7 +5313,7 @@ function ChatScreen({
   return (
     <div className="screen chat-screen">
       <header className="chat-header">
-        <button className="round-button" onClick={back}>
+        <button className="round-button" onClick={back} aria-label="Go back">
           <Icon name="arrow" />
         </button>
         <button

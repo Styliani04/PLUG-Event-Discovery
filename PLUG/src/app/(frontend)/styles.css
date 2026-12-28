@@ -179,6 +179,8 @@
   font-size: 14px;
 }
 .header-action {
+  grid-column: 3;
+  align-items: center;
   display: flex;
   justify-content: flex-end;
 }
@@ -194,6 +196,8 @@
   background: var(--white);
 }
 .text-button {
+  min-width: 44px;
+  min-height: 44px;
   border: 0;
   color: var(--forest);
   background: transparent;
@@ -416,7 +420,7 @@
   min-height: 72px;
   padding: calc(13px + env(safe-area-inset-top)) 18px 8px;
   display: grid;
-  grid-template-columns: 40px 1fr 40px;
+  grid-template-columns: 44px 1fr 44px;
   align-items: center;
 }
 .auth-header .logo {
@@ -671,8 +675,9 @@
   color: var(--muted);
 }
 .password-toggle {
-  width: 32px;
-  height: 32px;
+  width: 44px;
+  height: 44px;
+  margin-right: -10px;
   padding: 0;
   border: 0;
   flex: 0 0 auto;
@@ -2049,7 +2054,7 @@
   margin: 12px 0 22px;
   color: var(--forest);
   font-family: var(--serif);
-  font-size: 39px;
+  font-size: clamp(26px, 9vw, 39px);
   font-weight: 700;
   line-height: 1.02;
 }
@@ -2076,7 +2081,8 @@
   background: var(--white);
 }
 .search-box input {
-  width: 100%;
+  flex: 1;
+  min-width: 0;
   border: 0;
   outline: 0;
   background: transparent;
@@ -2084,6 +2090,10 @@
   color: var(--ink);
 }
 .search-box button {
+  flex: 0 0 44px;
+  height: 44px;
+  margin-right: -11px;
+  place-items: center;
   padding: 0;
   border: 0;
   display: grid;
@@ -4429,10 +4439,14 @@
   object-fit: cover;
 }
 .chat-header > div {
+  min-width: 0;
   flex: 1;
   display: grid;
 }
 .chat-header strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   color: var(--forest);
   font-size: 12px;
 }
@@ -4928,7 +4942,7 @@
   background: var(--cream);
 }
 .editing .text-button {
-  min-height: 40px;
+  flex-shrink: 0;
   padding: 0 16px;
   border-radius: 22px;
   background: var(--forest);
