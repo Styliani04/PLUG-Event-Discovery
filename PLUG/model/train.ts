@@ -1,3 +1,4 @@
+import { classification } from './metrics.ts'
 import { pair, styles, probability } from '../src/buddy.ts'
 import { forest } from './forest.ts'
 // Run with Node 24. Both generation and fitting are deterministic.
@@ -127,14 +128,31 @@ function generate() {
   writeFileSync(path, gzipSync(rows.join('\n') + '\n'))
 }
 if (process.argv.includes('--generate')) generate()
-const rows = gunzipSync(readFileSync(path))
-  .toString()
-  .trim()
-  .split('\n')
-  .map((line) => {
-    const { user, profile, history, event, action } = JSON.parse(line)
-    return { user, x: features(profile, event, history).values, y: Number(action !== 'skip') }
-  })
+function csvRow(values: unknown[]) {
+  return values.map(value => {
+    const text = typeof value === 'object' ? JSON.stringify(value) : String(value ?? '')
+    return /[",\r\n]/.test(text) ? '"' + text.replaceAll('"', '""') + '"' : text
+  }).join(',')
+}
+
+const records = gunzipSync(readFileSync(path)).toString().trim().split('\n').map(line => {
+  const { user, profile, history, event, action } = JSON.parse(line)
+  return { user, split: user < 2400 ? 'train' : 'test', profile, history, event, action }
+})
+const fields = (items: object[]) => [...new Set(items.flatMap(item => Object.keys(item)))]
+const profileKeys = fields(records.map(r => r.profile))
+const eventKeys = fields(records.map(r => r.event))
+const csv = [
+  csvRow(['user', 'split', ...profileKeys.map(k => 'profile_' + k), 'history',
+    ...eventKeys.map(k => 'event_' + k), 'action']),
+  ...records.map(({ user, split, profile, history, event, action }) =>
+    csvRow([user, split, ...profileKeys.map(k => profile[k]), history,
+      ...eventKeys.map(k => event[k]), action])),
+]
+writeFileSync('model/interactions.csv', csv.join('\n') + '\n')
+const rows = records.map(({ user, profile, history, event, action }) => ({
+  user, x: features(profile, event, history).values, y: Number(action !== 'skip'),
+}))
 const train = rows.filter((r) => r.user < 2400)
 const test = rows.filter((r) => r.user >= 2400)
 const keys = Object.keys(train[0].x) as (keyof Vector)[]
@@ -153,26 +171,22 @@ function evaluate(score: (x: Vector) => number) {
   const top = [...Map.groupBy(test, (r) => r.user).values()].flatMap((group) =>
     group.sort((a, b) => score(b.x) - score(a.x)).slice(0, 3),
   )
-  return { logLoss: loss, precisionAt3: mean(top.map((r) => r.y)) }
+  return { ...classification(test.map(({ x, y }) => ({ score: score(x), y }))), logLoss: loss, precisionAt3: mean(top.map((r) => r.y)) }
 }
 seed = 1977
 const compare = forest(train, random)
-console.log({
+const events = {
   forest: evaluate(compare),
   train: train.length,
   test: test.length,
   positiveRate: mean(test.map((r) => r.y)),
   baseline: evaluate(() => base),
   model: evaluate((x) => predict(x, weights)),
-})
+}
 
 // Separate simulated pair outcomes. Split by the profile seeking company.
-const profiles = gunzipSync(readFileSync(path))
-  .toString()
-  .trim()
-  .split('\n')
-  .filter((_, i) => i % 16 === 0)
-  .map((line) => ({ ...JSON.parse(line).profile, socialStyle: pick(styles) }))
+const profiles = records.filter((_, i) => i % 16 === 0)
+  .map(({ profile }) => ({ ...profile, socialStyle: pick(styles) }))
 const pairs = profiles.flatMap((a, i) => {
   const pool = i < 2400 ? profiles.slice(0, 2400) : profiles.slice(2400)
   return Array.from({ length: 6 }, () => {
@@ -194,9 +208,15 @@ for (let epoch = 0; epoch < 20; epoch++) {
 writeFileSync('src/buddyWeights.json', JSON.stringify(w) + '\n')
 const buddyTest = pairs.filter((r) => r.i >= 2400)
 const rate = mean(pairs.filter((r) => r.i < 2400).map((r) => r.y))
-console.log({
+const buddies = {
+  train: pairs.length - buddyTest.length,
+  test: buddyTest.length,
+  ...classification(buddyTest.map(({ x, y }) => ({ score: probability(x, w), y }))),
   buddyLoss: mean(
     buddyTest.map(({ x, y }) => -Math.log(y ? probability(x, w) : 1 - probability(x, w))),
   ),
   constantLoss: mean(buddyTest.map(({ y }) => -Math.log(y ? rate : 1 - rate))),
-})
+}
+const report = { threshold: 0.5, events, buddies }
+writeFileSync('model/metrics.json', JSON.stringify(report, null, 2) + '\n')
+console.log(report)

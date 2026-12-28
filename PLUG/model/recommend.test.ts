@@ -1,3 +1,4 @@
+import { classification } from './metrics.ts'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { templates } from '../src/catalog.ts'
@@ -148,4 +149,10 @@ test('organizer changes are scoped to watchers and reported once, including canc
   const removed = syncUpdates(after, [], ids)
   assert.equal(removed.notices.length, 2)
   assert.deepEqual(syncUpdates(removed, [], ids), removed)
+})
+
+test('classification includes threshold ties and gives tied pairs half credit', () => {
+  const rows = [0.9, 0.5, 0.5, 0.1].map((score, i) => ({ score, y: Number(i < 2) }))
+  assert.deepEqual(classification(rows), { precision: 2/3, recall: 1, f1: 0.8, rocAuc: 0.875 })
+  assert.equal(classification(rows.map(r => ({ ...r, score: 0.1 }))).rocAuc, 0.5)
 })
