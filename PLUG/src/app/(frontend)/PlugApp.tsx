@@ -197,7 +197,7 @@ const categoryOptions: { label: string; icon: IconName }[] = [
 ]
 
 const defaultUserProfile: UserProfile = {
-  name: "Alex Morgan",
+  name: "Alexandra Morgan",
   username: "alexmorgan",
   email: "alex@example.com",
   age: 25,
@@ -1301,7 +1301,7 @@ const buildGoogleCalendarUrl = (event: EventItem): string => {
 const initialMessages: Message[] = [
   {
     id: 1,
-    text: "Hey Alex! Glad we matched for The Maple Tones.",
+    text: "Hey Alexandra! Glad we matched for The Maple Tones.",
     mine: false,
     time: "18:42",
   },
@@ -6698,7 +6698,12 @@ function Session({resume,switchTo}:{resume:boolean;switchTo:(email:string)=>void
         safeGetLocalStorage("plug-user-profile") || "null",
       ) as (Partial<UserProfile> & { customCategory?: string }) | null
       if (stored) {
-        const restorePhoto = (photo: string) => !namespace && photo === legacyProfilePhoto ? defaultProfilePhoto : photo
+        // Older demo profiles saved the bundled portrait as an inline WebP.
+        const restorePhoto = (photo: string) => {
+          if (namespace) return photo
+          const oldPortrait = photo.startsWith("data:image/webp;base64,UklGRi6NAABXRUJQVlA4ICKNAADQGAKdASoAAgACPjEYikOi")
+          return oldPortrait || photo === legacyProfilePhoto ? defaultProfilePhoto : photo
+        }
         const photos = Array.isArray(stored.photos)
           ? stored.photos.filter((photo): photo is string => typeof photo === "string").map(restorePhoto)
           : defaultUserProfile.photos
@@ -6717,7 +6722,7 @@ function Session({resume,switchTo}:{resume:boolean;switchTo:(email:string)=>void
           discoverable: stored.discoverable,
           budget: stored.budget,
           preferredTime: stored.preferredTime,
-          name: stored.name || defaultUserProfile.name,
+          name: !namespace && stored.name === "Alex Morgan" ? defaultUserProfile.name : stored.name || defaultUserProfile.name,
           username: stored.username || defaultUserProfile.username,
           email: stored.email || defaultUserProfile.email,
           age:

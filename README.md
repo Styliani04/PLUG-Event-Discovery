@@ -14,7 +14,7 @@ PLUG uses the same mobile layout on every screen. On wider displays, the app sta
 
 The standalone file includes the app, styles and both trained recommendation models. You can try it without Node.js, npm or a server. External photos and fonts require internet access. Some managed browsers restrict local HTML files or local storage.
 
-Use fictional details. PLUG keeps separate demo profiles on this device. To switch, log out and enter the email used at signup. The original demo email is `alex@example.com`. This is a local simulation with no password protection. Anyone using the browser can open a profile.
+Use fictional details. PLUG keeps separate demo profiles on this device. To switch, log out and enter the email used at signup. The default demo profile is Alexandra Morgan, a fictional woman with an AI-generated cartoon avatar. Her login email is `alex@example.com`. This is a local simulation with no password protection. Anyone using the browser can open a profile.
 
 **PLUG helps people discover events and make plans.** Going adds an event to your calendar. It never books a ticket. Creators can provide instructions and an optional HTTPS link to their own site. Check with the organizer before attending. The built-in listings are fictional.
 
