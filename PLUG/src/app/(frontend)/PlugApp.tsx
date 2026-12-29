@@ -3742,6 +3742,7 @@ function Explore({
           <EventCard
             featured
             event={featuredEvent}
+            matchPercent={featuredMatch.percent}
             saved={saved.includes(featuredEvent.id)}
             onSave={() => toggleSaved(featuredEvent.id)}
             onOpen={() => openEvent(featuredEvent)}
