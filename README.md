@@ -2,37 +2,123 @@
 
 Team 75 · Stella Moumtzi (3220127) and Anais Farchat (3220280)
 
-PLUG suggests events, organizes plans and helps people find company. This version runs the event recommender locally in the browser. The original [AI Studio mockup](https://plug-mockup.ai.studio) and [Part 2 evaluation](PLUG_Prototype_Evaluation_Report.pdf) document the earlier prototype.
+Find an event you like, save it for later, or make plans with a friend. PLUG recommends events near you and can suggest a buddy for a specific event.
 
-## Open PLUG without installing anything
+**[Download the standalone app](https://github.com/Styliani04/PLUG-Event-Discovery/raw/refs/heads/main/index.html)** · [Navigation](#find-your-way-around) · [Recommendations](#how-event-recommendations-work) · [Planning](#save-attend-or-share-an-event) · [Buddies](#find-an-event-buddy) · [Hosting](#create-or-edit-an-event) · [Help](#quick-help) · [Models and data](#behind-the-scenes)
 
-1. Open [index.html](./index.html) at the top level of this repository and click **Download raw file** on GitHub. If you downloaded the whole repository, extract the ZIP first.
-2. Double-click the downloaded **index.html** to open it in a browser.
-3. Choose **Plug me in** to create a profile, or choose **Log in** and use the prefilled email with a fictional password.
+## Get started
 
-PLUG uses the same mobile layout on every screen. On wider displays, the app stays centered at 480 pixels wide.
+1. Download **index.html** using the link above. You can also open [index.html](./index.html) on GitHub and select **Download raw file**. If you have the project ZIP, extract it first.
+2. Open the downloaded file in your browser. The app and both trained models run inside this file. You can skip the developer setup.
+3. Choose **Log in → Continue with demo profile** to explore as Alexandra Morgan, a fictional user in Riverton. You can skip the password field for this option. Or choose **Plug me in** on the welcome screen to create your own local profile.
+4. Tap **Explore → Recommended**. Open the top pick, read why it matched, and tap **Save**. Use the back arrow, then open **Profile** and scroll down to **Saved** to find it again.
 
-The standalone file includes the app, styles and both trained recommendation models. You can try it without Node.js, npm or a server. External photos and fonts require internet access. Some managed browsers restrict local HTML files or local storage.
+> **Using the demo safely**
+>
+> Use fictional details and a test password. Anyone using the same browser can open a local profile. The built-in events and conversations are simulated. **I'm going** adds a plan to your PLUG calendar. For tickets or reservations, follow the organizer’s instructions under **How to attend**.
 
-Use fictional details. PLUG keeps separate demo profiles on this device. To switch, log out and enter the email used at signup. The default demo profile is Alexandra Morgan, a fictional woman with an AI-generated cartoon avatar. Her login email is `alex@example.com`. This is a local simulation with no password protection. Anyone using the browser can open a profile.
+## Find your way around
 
-**PLUG helps people discover events and make plans.** Going adds an event to your calendar. It never books a ticket. Creators can provide instructions and an optional HTTPS link to their own site. Check with the organizer before attending. The built-in listings are fictional.
+Use the four tabs at the bottom of the screen. On a computer, PLUG keeps the same mobile layout centered in a 480-pixel column.
 
-### Try it
+| Tab | What you can do |
+| --- | --- |
+| **Home** | Check upcoming plans, friends’ activity and the attending calendar. Tap the bell for reminders and organizer updates, or **Create an event** to host one. |
+| **Explore** | Switch between **Recommended** and **All events**. Search by title, venue or city, pick a category, or tap the sliders beside the search box for date, location and price filters. |
+| **Matches** | Reopen conversations, choose **New chat** to message a friend, or use **Find friends** to search the community. |
+| **Profile** | Edit your interests, photos and preferences. Scroll down for **Upcoming**, **Saved** and **Event history**. You can also manage friend requests, change the theme and control buddy discovery. |
 
-1. Open **Explore → Recommended**. **Top pick for you** shows the best eligible local option and explains the match. **More picks for you** shows additional matches of 40% or higher. Each pick displays its estimated match percentage. **All events** shows all current listings without scores, including events in other cities and events you have already joined.
-2. Select **Not interested**. That event leaves recommendations and reduces the score of similar events. Use **All events** to find it and select **Restore recommendations**.
-3. Edit your city, event budget, preferred start time and buddy group size under **Profile → Edit**. For example, try Berlin or Athens. The budget influences ranking. Use the price filter for a strict limit.
-4. Choose **I'm going** to add a plan. The details show overlaps with existing plans. The bell opens reminders and group invitations. **Invite friends** adds the event to selected demo chats or lets you copy an invitation for another app.
-5. For eligible events, choose **PLUG ME IN** to see potential buddies. In **Profile → Event history**, try rating a past demo event. Your review stays private to your local profile.
-6. In **Home → Create an event**, add the entry instructions and an optional organizer link. Log into another local profile in the same browser and find the event under **All events**.
+Tap your picture in the top-right corner of **Home** or **Explore** to open your profile.
 
-### Catalog, conversations and organizer updates
+## How event recommendations work
 
-- **Catalog refresh.** The 187 sample listings recur in a rolling 43-day schedule. Each edition gets a distinct ID. PLUG checks the date on launch, on focus and every 30 seconds. Old saves, plans, reviews and chat references keep pointing to their original editions. Events you create keep their chosen dates and never recur automatically.
-- **Conversations.** Send a message, reload the page, log back into the same local profile and open **Matches**. Messages, shared event cards, matches, unread status, conversation order and swipe history are stored per profile. Old messages that disappeared before this version cannot be recovered.
-- **Editing.** Open a hosted event from **Profile → Upcoming**, select **Manage event** and review the changes before saving. To test alerts, first save, join or share the event from a second profile in the same browser. After editing as the creator, switch back to that second profile and open the bell. PLUG shows the previous and current title, date, time, venue, city, price, entry instructions or link for fields that changed. Opening the alert takes you to the current listing. Removed listings show a cancellation notice.
-- **Delivery.** PLUG compares the latest listing with the last version seen by that profile. Multiple edits between visits appear together. The 40 most recent organizer notices are retained locally. A profile starts tracking changes when it first opens this version and follows an event. There are no emails or remote push notifications.
+PLUG starts with events in your profile’s city or district. It leaves out events that have ended, events you host, plans you’ve already joined and listings you marked **Not interested**. A search or location filter can bring in other cities.
+
+| What you see | How PLUG chooses it |
+| --- | --- |
+| **Top pick for you** | The highest-ranked eligible local event, with a match percentage and a short explanation. The top pick can appear even if its score is below 40%. |
+| **More picks for you** | The remaining eligible events with a score of **40% or higher**. Each shows its percentage. If none qualify, tap **Browse all events**. |
+| **All events** | Every current listing, including lower matches, other cities, dismissed events and events you’ve joined or created. This view and the details you open from it hide match percentages. |
+
+### What does a match percentage mean?
+
+A **75% match** means the model estimates a 75% chance of a save or an **I'm going** action for a profile like yours in the simulation. The model learned from synthetic activity. It cannot tell you whether you’ll enjoy the event or whether tickets are available.
+
+PLUG compares your interests, favorite categories, bio and event-going style with the listing. It also considers location, price, budget, start time and popularity. Saving a concert or joining one can raise the scores of other music events. Dismissing a concert can lower them.
+
+PLUG recalculates scores in your browser as you use the app. It checks the 40% cutoff before rounding the number you see. If the list feels too short, switch to **All events** to see what else is available.
+
+### Why can a lower percentage appear first?
+
+PLUG makes room for variety. After choosing each event, it temporarily lowers the ranking priority of categories used in the last two positions. The percentages stay the same.
+
+For example, suppose these are the only four eligible events near you.
+
+| Event | Match | Where it appears |
+| --- | ---: | --- |
+| Jazz concert | 86% | **Top pick for you** |
+| Pottery workshop | 59% | First under **More picks for you**, bringing in a different category |
+| Indie concert | 75% | Next under **More picks for you**, since music was just featured |
+| Film screening | 32% | Available in **All events** |
+
+### Personalize your picks
+
+- **Try a different city.** Open **Profile → Edit**, change **City** from Riverton to Athens, tap **Done**, and return to **Explore → Recommended**. Compare the venues and reasons for the top pick. Change the city back whenever you like.
+- **Set a preference or a strict limit.** Under **Profile → Edit → Recommendation preferences**, set **Event budget** and **Start time** to influence ranking. If you only want events up to €15, open the Explore filters and enter `15` in **Price range → Max**. Set it to `0` for free events.
+- **Hide or restore a suggestion.** Open an event and tap **Not interested**. To undo it, find the event in **All events**, open it and tap **Restore recommendations**.
+- **Rate past plans.** In **Profile → Event history**, open an event you attended. One or two stars count as negative feedback, three as neutral, and four or five as positive. The model uses the stars to rank similar events. Your written review stays private to the local profile.
+
+## Save, attend or share an event
+
+| If you want to… | What to tap |
+| --- | --- |
+| Keep an idea for later | Tap the heart on a card or **Save** in the details. Find it under **Profile → Saved**. Tap **Saved** in the event details to remove the bookmark. |
+| Add a plan | Check **How to attend** for organizer instructions and schedule conflicts. Tap **I'm going**. The event appears in **Home → Attending calendar** and **Profile → Upcoming**. |
+| Change your mind | Open the plan and tap **Going** to remove it from your PLUG schedule. Handle any external reservation directly with the organizer. |
+| Add it to another calendar | After joining, select **Add to Google Calendar** and save the event there. |
+| Invite friends | Select the share icon or **Invite friends**. Choose friends to add the event to their demo chats, or expand **Copy an invitation for another app** to copy the details. |
+
+## Find an event buddy
+
+1. Open a current event with buddy discovery enabled and tap **I'm going**.
+2. Tap **PLUG ME IN → Start swiping people**. The sliders let you filter by age and interests.
+3. Swipe left to pass or right to connect. You can also use the **×** and **✓** buttons. A right swipe simulates a mutual match in this demo.
+4. Choose **Start Chatting**. Return to the conversation later through **Matches**.
+
+**Estimated fit** comes from a second model. It compares shared interests, favorite categories, city, the event’s start time against both people’s preferences, and preferred group size. Change **Profile → Edit → Recommendation preferences → Buddy plans** to try one-on-one, small group or open group suggestions. A fit score cannot confirm someone’s availability or interest.
+
+**Find friends** is a separate community search. You can use it without joining an event.
+
+## Create or edit an event
+
+1. From **Home**, tap **Create an event**. Enter the title, category, date and start time, then tap **Continue**.
+2. Add the venue, city and price. Enter `0` for free entry. Use **How to attend** to explain walk-ins or reservations and **Organizer link** for an optional HTTPS link. Choose whether to allow buddy discovery.
+3. Review the listing and tap **Publish event**. Other local profiles using the same browser and file can find it in **All events**.
+4. To make changes, open **Profile → Upcoming**, select your event and tap **Manage event**. Review your edits and choose **Save changes**. **Delete this event** asks for confirmation and permanently removes the listing.
+
+To try organizer alerts, save the event from a second local profile. Switch back to the creator, change the venue, then sign in as the second profile and tap the **Home** bell. You’ll see the previous and updated venue. A removed listing generates a cancellation notice.
+
+## Quick help
+
+| Question | What to check |
+| --- | --- |
+| Why do I see only one pick? | Only the top pick can appear below 40%. Try **All events**, clear your search and filters, or check **Profile → Edit → City**. |
+| Where did my top pick go? | Searches and filters show a results list. Clear the search, select **All** in the category row, reset any filters and choose **Recommended**. Joined events move to **Upcoming**. |
+| Why is **PLUG ME IN** missing? | Check **Profile → Settings → Buddy discovery**, confirm you selected **I'm going**, and check that the organizer allows buddy discovery. |
+| How do I return to my profile? | Open the same file in the same browser and select **Log in** with the email you used at signup. The default demo email is `alex@example.com`. Use **Profile → Log out** to switch profiles. |
+| Why are some pictures missing? | External photos and fonts need internet access. Alexandra’s illustrated avatar and both models are embedded in the file. Some managed browsers also restrict local files or storage. |
+
+### What stays on this device
+
+- **Plans and conversations.** Saves, plans, reviews, messages, shared cards, matches, unread status, conversation order and swipe history are stored per profile. Chats stay in the demo. There is no remote delivery or cross-device sync. Clearing browser data or moving the HTML file can make saved activity unavailable.
+- **Event dates.** The 187 sample listings recur on a rolling 43-day schedule. PLUG checks the date on launch, when the window regains focus and every 30 seconds. Each edition has its own ID, so past plans and reviews stay attached to the original date. Events you create keep their chosen dates.
+- **Organizer notices.** PLUG tracks events you save, join or share with a group. It compares the latest listing with the last version your profile saw. Multiple edits appear together, and the 40 most recent organizer notices stay in the app. No emails or remote push notifications are sent.
+
+## Behind the scenes
+
+[Developer setup](#optional-developer-setup) · [Synthetic data](#1-generate-synthetic-data) · [Model results](#2-train-and-evaluate) · [Architecture](#3-connect-the-models) · [Interface checks](#4-interface-checks-and-fixes) · [Known limitations](#remaining-limitations-and-work-attempted)
+
+The original [AI Studio mockup](https://plug-mockup.ai.studio) and [Part 2 evaluation](PLUG_Prototype_Evaluation_Report.pdf) document the earlier prototype.
 
 ## Optional developer setup
 
@@ -101,7 +187,7 @@ The training script separately samples six possible introductions per synthetic 
 
 [Full evaluation results](PLUG/model/metrics.json) are regenerated by training. For classification, scores of 0.50 or higher predict a positive outcome (engagement or a simulated positive introduction). Precision measures how many predicted positives were correct. Recall measures how many actual positives were found. F1 is their harmonic mean. The constant event model predicts no positives at this threshold, so precision and F1 are reported as zero.
 
-ROC-AUC measures how often a positive example outranks a negative one across thresholds, giving ties half credit. The event model ranks well but catches only 36.38% of positive actions at the 0.50 cutoff. The app orders eligible suggestions by score without requiring that cutoff. Precision at 3 measures the share of positive actions among each user's three highest-ranked candidates.
+ROC-AUC measures how often a positive example outranks a negative one across thresholds, giving ties half credit. The event model ranks well but catches only 36.38% of positive actions at the 0.50 cutoff. Explore uses a separate 40% display cutoff for additional picks. Precision at 3 measures the share of positive actions among each user's three highest-ranked candidates.
 
 ## 3. Connect the models
 
@@ -109,11 +195,11 @@ ROC-AUC measures how often a positive example outranks a negative one across thr
 
 [Open the architecture diagram](PLUG/model/architecture.svg)
 
-[Event ranking](PLUG/src/recommend.ts) scores eligible events in the browser. The default feed uses city or district matches. Explore also supports explicit searches across cities. Ended, hosted, dismissed and joined events leave the recommendation pool. Events from the two most recently displayed categories receive a temporary ranking penalty to vary the list. Percentages still show the underlying model estimate of simulated engagement. Explanations identify matching signals.
+[Event ranking](PLUG/src/recommend.ts) scores eligible events in the browser. The default feed uses city or district matches. Explore also supports explicit searches across cities. Events that have ended, events you host, dismissed events and events you have joined leave the recommendation pool. Events from the two most recently displayed categories receive a temporary ranking penalty to vary the list. Percentages still show the underlying model estimate of simulated engagement. Explanations identify matching signals.
 
 The 40% cutoff applies to the unrounded model score before any category adjustment. The best local event stays visible even below 40%. If there are no other qualifying picks, you can switch to **All events**. Searches and filters narrow the selected feed. All events also hides match percentages on event details.
 
-We checked the cutoff using the 600 held-out synthetic profiles. For each profile we removed its highest-scoring local candidate and compared the remaining local candidates before and after the cutoff. The share saved or marked Going rose from 511 of 2,666 (19.2%) to 169 of 333 (50.8%). Only 216 profiles retained an additional pick. These figures describe the sampled candidates, not the full live catalog. The 50% threshold in the classification report is separate.
+We checked the cutoff using the 600 held-out synthetic profiles. For each profile we removed its highest-scoring local candidate and compared the remaining local candidates before and after the cutoff. The share saved or marked Going rose from 511 of 2,666 (19.2%) to 169 of 333 (50.8%). Only 216 profiles retained an additional pick. These figures describe the sampled candidates. The full catalog may produce different results. The 50% threshold in the classification report is separate.
 
 Scores refresh when the profile, saves, plans, ratings or dismissals change. Model weights stay fixed until retraining. The training dataset stays outside the production bundle. Buddy suggestions use the separate pair model after accounting for age, interests, blocked and previously seen profiles. People search retains the original rule-based sorting.
 
