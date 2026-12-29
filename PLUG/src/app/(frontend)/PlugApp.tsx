@@ -7,7 +7,7 @@ import { interestKeywordMap, normalizeLookup } from "../../features"
 import { pair, probability, styles, times } from "../../buddy"
 import buddyWeights from "../../buddyWeights.json"
 import { interval, overlaps, externalLink } from "../../plans"
-import { buildEventMatchMap, type Opinions } from "../../recommend"
+import { buildEventMatchMap, rankedPicks, MORE_PICKS_MIN_SCORE, type Opinions } from "../../recommend"
 import { useLayoutEffect, useEffect, useMemo, useRef, useState } from "react"
 
 type Screen =
@@ -2743,7 +2743,6 @@ function EventCard({
   onOpen,
   onShare,
   featured = false,
-  recommendationBadge = false,
   matchPercent,
 }: {
   event: EventItem
@@ -2752,7 +2751,6 @@ function EventCard({
   onOpen: () => void
   onShare?: () => void
   featured?: boolean
-  recommendationBadge?: boolean
   matchPercent?: number
 }) {
   return (
@@ -2768,7 +2766,7 @@ function EventCard({
           onError={handleEventImageError}
         />
         <span className="match-tag">
-          <Icon name="spark" size={13} />
+          {(featured || matchPercent !== undefined) && <Icon name="spark" size={13} />}
           {matchPercent !== undefined
             ? `${matchPercent}% match · ${event.tag}`
             : event.tag}
@@ -2804,14 +2802,6 @@ function EventCard({
         <div>
           <div className="event-label-row">
             <span className="category">{event.category}</span>
-            {recommendationBadge && (
-              <span className="recommended-result-badge">
-                <Icon name="spark" size={10} />
-                {matchPercent !== undefined
-                  ? `Recommended · ${matchPercent}%`
-                  : "Recommended"}
-              </span>
-            )}
           </div>
           <h3>{event.title}</h3>
           <p>
@@ -2970,9 +2960,7 @@ function HomeDashboard({
 
   const activeEvents = eventsList.filter(event=>!isEventPast(event,todayStart))
 
-  const picks = activeEvents.filter(e => eventMatchMap.get(e.id)?.local)
-    .sort((a,b) => eventMatchMap.get(a.id)!.rank - eventMatchMap.get(b.id)!.rank)
-    .slice(0, 2)
+  const picks = rankedPicks(activeEvents, eventMatchMap).slice(0, 2)
   const friendActivity = friends.slice(0, Math.min(3,activeEvents.length)).map((friend, index) => ({
     friend,
     event: activeEvents[index % activeEvents.length],
@@ -3124,7 +3112,7 @@ function HomeDashboard({
               <article key={event.id}>
                 <button onClick={() => openEvent(event)}>
                   <img loading="lazy" src={event.image} alt="" onError={handleEventImageError} />
-                  <span>{event.category}</span>
+                  <span>{event.category} · {eventMatchMap.get(event.id)?.percent}% match</span>
                   <h3>{event.title}</h3>
                   <p>{event.date} · {event.location}</p>
                   <small><Icon name="users" size={12} /> {event.buddyCount} attending</small>
@@ -3270,10 +3258,13 @@ function HomeDashboard({
   )
 }
 
+type FeedMode = "recommended" | "all"
+
 function Explore({
+  feedMode,
+  setFeedMode,
   eventMatchMap,
   saved,
-  going,
   toggleSaved,
   openEvent,
   eventsList,
@@ -3283,7 +3274,8 @@ function Explore({
   profile,
 }: {
   saved: string[]
-  going: string[]
+  feedMode: FeedMode
+  setFeedMode: (mode: FeedMode) => void
   toggleSaved: (id: string) => void
   openEvent: (event: EventItem) => void
   eventsList: EventItem[]
@@ -3305,15 +3297,15 @@ function Explore({
   const [locationFocused, setLocationFocused] = useState(false)
   const [minPrice, setMinPrice] = useState("")
   const [maxPrice, setMaxPrice] = useState("")
-  const [feedMode, setFeedMode] = useState<"recommended" | "all">("recommended")
+  const recommended = feedMode === "recommended"
   const todayIso = useLocalTodayIso()
   const todayStart = useMemo(() => parseIsoLocalDate(todayIso), [todayIso])
   const availableEvents = useMemo(
     () =>
       eventsList.filter(
-        (event) => !event.owner && !going.includes(event.id) && !isEventPast(event, todayStart),
+        (event) => !isEventPast(event, todayStart),
       ),
-    [eventsList, going, todayStart, eventMatchMap],
+    [eventsList, todayStart, eventMatchMap],
   )
   const categories = [
     "All",
@@ -3397,7 +3389,6 @@ function Explore({
     setMaxPrice("")
     setQuery("")
     setCategory("All")
-    setFeedMode("recommended")
   }
 
   useEffect(() => {
@@ -3416,25 +3407,14 @@ function Explore({
     return () => document.removeEventListener("pointerdown", closeOnOutsidePress)
   }, [filtersOpen])
 
-  const rankedAvailableEvents = useMemo(() => {
-    const sorted=availableEvents.filter(e=>eventMatchMap.has(e.id))
-      .sort((a,b)=>eventMatchMap.get(a.id)!.rank-eventMatchMap.get(b.id)!.rank)
-    return locationQuery.trim() || query.trim() ? sorted : sorted.filter(e=>eventMatchMap.get(e.id)?.local)
-  },[availableEvents,eventMatchMap,locationQuery,query])
-  const featuredEvent = rankedAvailableEvents[0]
-  const featuredMatch = featuredEvent
-    ? eventMatchMap.get(featuredEvent.id)
-    : undefined
-
   const filtered = useMemo(() => {
-    const baseList =
-      feedMode === "recommended"
-        ? rankedAvailableEvents
-        : availableEvents
+    const baseList = recommended
+      ? rankedPicks(availableEvents, eventMatchMap, Boolean(locationQuery.trim() || query.trim()))
+      : availableEvents
     const matching = baseList.filter((event) => {
       const matchesSearch = `${event.title} ${event.venue} ${event.category} ${event.location} ${event.date} ${event.tag}`
         .toLowerCase()
-        .includes(query.toLowerCase())
+        .includes(query.trim().toLowerCase())
       const matchesCategory =
         category === "All" || event.category === category
       const minimum = minPrice === "" ? 0 : Number(minPrice)
@@ -3473,9 +3453,14 @@ function Explore({
     pickedDate,
     todayStart,
     availableEvents,
-    rankedAvailableEvents,
-    feedMode,
+    eventMatchMap,
+    recommended,
   ])
+  const featuredEvent = recommended && !hasActiveDiscoveryInputs ? filtered[0] : undefined
+  const featuredMatch = featuredEvent && eventMatchMap.get(featuredEvent.id)
+  const results = featuredEvent ? filtered.slice(1) : filtered
+  const cutoff = MORE_PICKS_MIN_SCORE * 100
+
   return (
     <div className="screen explore">
       <TopHeader
@@ -3701,12 +3686,14 @@ function Explore({
           </div>
         </div>
       )}
-      {feedMode==="recommended" && !hasActiveDiscoveryInputs && <p className="plan-hint">Near {profile.location} · Choose All events to browse other cities and dismissed picks.</p>}
+      {recommended && !hasActiveDiscoveryInputs && (
+        <p className="plan-hint">Your top pick near {profile.location}, plus matches of {cutoff}% or higher.</p>
+      )}
       <div className="explore-view-toggle">
         <button
-          className={feedMode === "recommended" ? "active" : ""}
+          className={recommended ? "active" : ""}
           onClick={() => setFeedMode("recommended")}
-          aria-pressed={feedMode === "recommended"}
+          aria-pressed={recommended}
         >
           <span className="feed-toggle-icon"><Icon name="spark" size={17} /></span>
           <span>
@@ -3737,24 +3724,20 @@ function Explore({
           </button>
         ))}
       </div>
-      {!query &&
-        category === "All" &&
-        !hasAdvancedFilters &&
-        feedMode === "recommended" &&
-        featuredEvent && (
+      {featuredEvent && featuredMatch && (
         <section className="recommendation">
           <div className="recommended-feature-strip">
             <span><Icon name="spark" size={17} /></span>
             <div>
-              <small>Top match · simulated model</small>
-              <strong>Recommended for you</strong>
+              <small>Simulated match</small>
+              <strong>Top pick for you</strong>
               <p>
-                {featuredMatch?.matchedSignals.length
+                {featuredMatch.matchedSignals.length
                   ? `Matched on ${featuredMatch.matchedSignals.slice(0, 3).join(", ")}.`
                   : "Based on your interests, categories, and location."}
               </p>
             </div>
-            <b>{featuredMatch?.percent}% match</b>
+            <b>{featuredMatch.percent}% match</b>
           </div>
           <EventCard
             featured
@@ -3763,62 +3746,52 @@ function Explore({
             onSave={() => toggleSaved(featuredEvent.id)}
             onOpen={() => openEvent(featuredEvent)}
             onShare={() => share(featuredEvent)}
-            matchPercent={featuredMatch?.percent}
           />
         </section>
       )}
       <section className="event-list">
-        <div className="section-heading">
-          <div>
-            <h2>
-              {query
-                ? `Results for “${query}”`
-                : hasActiveDiscoveryInputs
-                  ? "Filtered events"
-                : feedMode === "recommended"
-                  ? "More picks for you"
-                  : "All events"}
-            </h2>
-            <p>{filtered.length - Number(Boolean(featuredEvent && !hasActiveDiscoveryInputs && feedMode==="recommended"))} events found</p>
+        {results.length > 0 && (
+          <div className="section-heading">
+            <div>
+              <h2>
+                {query.trim()
+                  ? `Results for “${query.trim()}”`
+                  : hasActiveDiscoveryInputs
+                    ? "Filtered events"
+                    : recommended ? "More picks for you" : "All events"}
+              </h2>
+              <p>{results.length} {results.length === 1 ? "event" : "events"} found</p>
+            </div>
           </div>
-        </div>
-        {filtered
-          .filter(
-            (event) =>
-              !featuredEvent ||
-              event.id !== featuredEvent.id ||
-              query ||
-              category !== "All" ||
-              hasAdvancedFilters ||
-              feedMode === "all",
-          )
-          .map((event) => {
-            const match = eventMatchMap.get(event.id)
-            const showRecommendationBadge =
-              Boolean(match?.isRecommended) &&
-              (hasActiveDiscoveryInputs || feedMode === "recommended")
-            return (
-              <EventCard
-                key={event.id}
-                event={event}
-                saved={saved.includes(event.id)}
-                onSave={() => toggleSaved(event.id)}
-                onOpen={() => openEvent(event)}
-                onShare={() => share(event)}
-                recommendationBadge={showRecommendationBadge}
-                matchPercent={match?.isRecommended ? match.percent : undefined}
-              />
-            )
-          })}
-        {!filtered.length && (
+        )}
+        {results.map(event => (
+          <EventCard
+            key={event.id}
+            event={event}
+            saved={saved.includes(event.id)}
+            onSave={() => toggleSaved(event.id)}
+            onOpen={() => openEvent(event)}
+            onShare={() => share(event)}
+            matchPercent={recommended ? eventMatchMap.get(event.id)?.percent : undefined}
+          />
+        ))}
+        {!results.length && (
           <EmptyState
             icon="search"
-            title={
-              locationQuery && !locationSuggestions.length
-                ? "No events in that location"
-                : "No matching events"
-            }
-            text="Try another place, date, or widen your price range."
+            title={featuredEvent ? "That’s your only pick for now" : "No matching events"}
+            text={featuredEvent
+              ? `No other local events reached a ${cutoff}% match. Browse all events to see more.`
+              : recommended
+                ? "Try All events to include lower matches and dismissed events."
+                : "Try another place, date, or price range."}
+            action={recommended && (
+              <Button variant="secondary" onClick={() => {
+                setFeedMode("all")
+                window.scrollTo({ top: 0, behavior: "instant" })
+              }}>
+                Browse all events
+              </Button>
+            )}
           />
         )}
       </section>
@@ -4279,7 +4252,7 @@ function EventDetail({
   findBuddy,
   editEvent,
   share,
-  eventMatchMap,
+  match,
 }: {
   event: EventItem
   saved: boolean
@@ -4294,7 +4267,7 @@ function EventDetail({
   conflicts:EventItem[]
   invited:string[]
   share: () => void
-  eventMatchMap: Matches
+  match?: ReturnType<Matches["get"]>
 }) {
   const [descriptionExpanded, setDescriptionExpanded] = useState(false)
   const todayIso = useLocalTodayIso()
@@ -4302,7 +4275,6 @@ function EventDetail({
   const pastEvent = isEventPast(event, todayStart)
   const isAttendedEvent =
     pastEvent && (going || pastEvents.some((item) => item.id === event.id))
-  const match = eventMatchMap.get(event.id)
   const link=externalLink(event.bookingUrl)
   useEffect(() => {
     setDescriptionExpanded(false)
@@ -6581,6 +6553,7 @@ function Session({resume,switchTo}:{resume:boolean;switchTo:(email:string)=>void
   const [userProfile, setUserProfile] =
     useState<UserProfile>(defaultUserProfile)
   const [blocked, setBlocked] = useState<string[]>([])
+  const [feedMode, setFeedMode] = useState<FeedMode>("recommended")
   const [eventOrigin, setEventOrigin] = useState<Screen>("explore")
   const [saved, setSaved] = useState(() => readActivity("plug-saved", []))
   const [going, setGoing] = useState(() => readActivity("plug-going", namespace ? [] : [
@@ -7102,7 +7075,7 @@ function Session({resume,switchTo}:{resume:boolean;switchTo:(email:string)=>void
         back={() => navigate(eventOrigin)}
         findBuddy={userProfile.discoverable === false ? undefined : () => navigate("buddy-intro")}
         share={() => setShareEvent(selectedEvent)}
-        eventMatchMap={eventMatchMap}
+        match={eventOrigin === "explore" && feedMode === "all" ? undefined : eventMatchMap.get(selectedEvent.id)}
         editEvent={
           selectedEvent.owner ? () => navigate("edit-event") : undefined
         }
@@ -7286,7 +7259,8 @@ function Session({resume,switchTo}:{resume:boolean;switchTo:(email:string)=>void
       <Explore
         eventMatchMap={eventMatchMap}
         saved={saved}
-        going={going}
+        feedMode={feedMode}
+        setFeedMode={setFeedMode}
         toggleSaved={toggleSaved}
         openEvent={openEvent}
         eventsList={eventItems}

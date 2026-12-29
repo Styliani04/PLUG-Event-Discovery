@@ -20,7 +20,7 @@ Use fictional details. PLUG keeps separate demo profiles on this device. To swit
 
 ### Try it
 
-1. Open **Explore → Recommended**. The default profile sees Riverton events. Open a pick to see matching interests, location or activity. **All events** lets you explore other cities.
+1. Open **Explore → Recommended**. **Top pick for you** shows the best eligible local option and explains the match. **More picks for you** shows additional matches of 40% or higher. Each pick displays its estimated match percentage. **All events** shows all current listings without scores, including events in other cities and events you have already joined.
 2. Select **Not interested**. That event leaves recommendations and reduces the score of similar events. Use **All events** to find it and select **Restore recommendations**.
 3. Edit your city, event budget, preferred start time and buddy group size under **Profile → Edit**. For example, try Berlin or Athens. The budget influences ranking. Use the price filter for a strict limit.
 4. Choose **I'm going** to add a plan. The details show overlaps with existing plans. The bell opens reminders and group invitations. **Invite friends** adds the event to selected demo chats or lets you copy an invitation for another app.
@@ -111,11 +111,15 @@ ROC-AUC measures how often a positive example outranks a negative one across thr
 
 [Event ranking](PLUG/src/recommend.ts) scores eligible events in the browser. The default feed uses city or district matches. Explore also supports explicit searches across cities. Ended, hosted, dismissed and joined events leave the recommendation pool. Events from the two most recently displayed categories receive a temporary ranking penalty to vary the list. Percentages still show the underlying model estimate of simulated engagement. Explanations identify matching signals.
 
+The 40% cutoff applies to the unrounded model score before any category adjustment. The best local event stays visible even below 40%. If there are no other qualifying picks, you can switch to **All events**. Searches and filters narrow the selected feed. All events also hides match percentages on event details.
+
+We checked the cutoff using the 600 held-out synthetic profiles. For each profile we removed its highest-scoring local candidate and compared the remaining local candidates before and after the cutoff. The share saved or marked Going rose from 511 of 2,666 (19.2%) to 169 of 333 (50.8%). Only 216 profiles retained an additional pick. These figures describe the sampled candidates, not the full live catalog. The 50% threshold in the classification report is separate.
+
 Scores refresh when the profile, saves, plans, ratings or dismissals change. Model weights stay fixed until retraining. The training dataset stays outside the production bundle. Buddy suggestions use the separate pair model after accounting for age, interests, blocked and previously seen profiles. People search retains the original rule-based sorting.
 
 ## 4. Interface checks and fixes
 
-Run `npm test`, `npm run lint` and `npm run build` in PLUG. Twelve regression tests cover classification metrics, scoring, activity, eligibility, custom interests, feedback, overnight conflicts, external links, buddy preferences, catalog renewal, leap days and organizer notices. Browser checks used Chromium at widths of 320, 390, 480, 768, 1280 and 1440 pixels with external images and fonts blocked. They covered signup, login, navigation and the mobile layout on larger screens.
+Run `npm test`, `npm run lint` and `npm run build` in PLUG. Fourteen regression tests cover feed selection, classification metrics, scoring, activity, eligibility, custom interests, feedback, overnight conflicts, external links, buddy preferences, catalog renewal, leap days and organizer notices. Browser checks used Chromium at widths of 320, 390, 480, 768, 1280 and 1440 pixels with external images and fonts blocked. They covered signup, login, navigation and the mobile layout on larger screens.
 
 - Restored the Vite entry page and moved quick date options onto the active Explore screen. Tonight includes starts from 18:00 today. This weekend means the remaining Saturday and Sunday of this week. The date picker compares the full local date, including year.
 - Fixed login clearing interests and categories. Verified signup, edits, ranking changes and saved events after reload.

@@ -2448,9 +2448,9 @@
   gap: 4px;
   color: var(--forest);
   background: rgba(255, 254, 250, 0.92);
-  font-size: 8px;
+  font-size: 11px;
   font-weight: 700;
-  letter-spacing: 0.07em;
+  letter-spacing: 0.02em;
   text-transform: uppercase;
 }
 .match-tag svg {
@@ -2533,7 +2533,7 @@
   gap: 3px;
   color: var(--forest);
   background: var(--sage-pale);
-  font-size: 6px;
+  font-size: 11px;
   font-weight: 800;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -6047,6 +6047,7 @@
   grid-template-columns: 1fr 1fr;
   gap: 10px;
 }
+.dashboard-popular-grid article:only-child { grid-column: 1 / -1; }
 .dashboard-popular-grid article {
   position: relative;
   min-width: 0;

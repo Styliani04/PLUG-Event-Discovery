@@ -2,7 +2,7 @@ import { classification } from './metrics.ts'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { templates } from '../src/catalog.ts'
-import { buildEventMatchMap } from '../src/recommend.ts'
+import { buildEventMatchMap, qualifiesForFeed, rankedPicks } from '../src/recommend.ts'
 
 const today = '2027-01-02'
 const events = templates.map((t) => ({ ...t, dateValue: today, date: 'Sat 2 Jan', day: '02' }))
@@ -23,8 +23,31 @@ test('rankings respond to interests, time, price and location', () => {
   assert.ok(score() > score({ location: 'Berlin' }))
   assert.ok(score({ preferredTime: 'Evening' }) > score({ preferredTime: 'Morning' }))
   assert.ok(score({ budget: 15 }) > score({ budget: 0 }))
-  assert.equal([...get().values()].filter((m) => m.isRecommended).length, 3)
+  for (const match of get().values()) {
+    assert.equal(match.isRecommended, qualifiesForFeed(match))
+  }
 })
+
+test('the best local pick survives the cutoff and every extra pick needs an unrounded 40%', () => {
+  assert.equal(qualifiesForFeed({ local: true, rank: 1, score: 0.12 }), true)
+  assert.equal(qualifiesForFeed({ local: false, rank: 1, score: 0.12 }), false)
+  assert.equal(qualifiesForFeed({ local: true, rank: 2, score: 0.3999 }), false)
+  assert.equal(qualifiesForFeed({ local: true, rank: 4, score: 0.4 }), true)
+  assert.equal(qualifiesForFeed({ local: true, rank: 8, score: 0.65 }), true)
+})
+
+test('local picks are ranked, skip ineligible events and support an empty city', () => {
+  const matches = get()
+  const picks = rankedPicks(events, matches)
+  const expected = [...matches].filter(([, m]) => m.local && (m.rank === 1 || m.score >= 0.4))
+    .sort(([, a], [, b]) => a.rank - b.rank)
+    .map(([id]) => id)
+  assert.ok(expected.length > 0)
+  assert.deepEqual(picks.map(e => e.id), expected)
+  assert.deepEqual(rankedPicks(events, get({ ...alex, location: 'No such city' })), [])
+  assert.ok(!rankedPicks(events, get(alex, [], [expected[0]])).some(e => e.id === expected[0]))
+})
+
 test('other saves and plans inform predictions without counting the candidate itself', () => {
   const score = (saved: string[], going: string[] = []) =>
     get(alex, saved, going).get('maple')!.score

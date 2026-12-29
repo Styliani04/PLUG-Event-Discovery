@@ -3,6 +3,13 @@ import { features, predict, type Preferences } from './features.ts'
 import { interval } from './plans.ts'
 import weights from './weights.json' with { type: 'json' }
 
+export const MORE_PICKS_MIN_SCORE = 0.4
+
+// Keep the best local option even in cities with few matches.
+export function qualifiesForFeed(match: { local: boolean; rank: number; score: number }) {
+  return (match.local && match.rank === 1) || match.score >= MORE_PICKS_MIN_SCORE
+}
+
 export type Opinions = Record<string, { hidden?: boolean; stars?: number; note?: string }>
 export function buildEventMatchMap(
   events: EventItem[],
@@ -78,9 +85,20 @@ export function buildEventMatchMap(
     }
     const [next] = remaining.splice(best, 1)
     next.rank = matches.size - remaining.length
-    next.isRecommended = next.rank <= 3
+    next.isRecommended = qualifiesForFeed(next)
     recent.unshift(next.category)
     recent.length = Math.min(2, recent.length)
   }
   return matches
+}
+
+export function rankedPicks(
+  events: EventItem[],
+  matches: ReturnType<typeof buildEventMatchMap>,
+  acrossCities = false,
+) {
+  return events.filter(event => {
+    const match = matches.get(event.id)
+    return match?.isRecommended && (acrossCities || match.local)
+  }).sort((a, b) => matches.get(a.id)!.rank - matches.get(b.id)!.rank)
 }
