@@ -10,8 +10,14 @@ Find an event you like, save it for later, or make plans with a friend. PLUG rec
 
 1. Download **index.html** using the link above. You can also open [index.html](./index.html) on GitHub and select **Download raw file**. If you have the project ZIP, extract it first.
 2. Open the downloaded file in your browser. The app and both trained models run inside this file. You can skip the developer setup.
-3. Choose **Log in → Continue with demo profile** to explore as Alexandra Morgan, a fictional user in Riverton. You can skip the password field for this option. Or choose **Plug me in** on the welcome screen to create your own local profile.
+3. Choose **Log in → Continue with demo profile** to explore as Alexandra Papadopoulou, a fictional user in Athens. You can skip the password field for this option. Or choose **Plug me in** on the welcome screen to create your own local profile.
 4. Tap **Explore → Recommended**. Open the top pick, read why it matched, and tap **Save**. Use the back arrow, then open **Profile** and scroll down to **Saved** to find it again.
+
+### Explore Greece
+
+The 17 built-in profiles use Greek names. The fictional catalog covers **Athens, Thessaloniki, Kavala, Xanthi, Patra, Ioannina, Volos, Xania, Larissa, Heraklion, Kalamata, Rhodes, Corfu, Rethymno, Alexandroupoli and Nafplio**.
+
+Try **Explore → All events** and search for **Ioannina** to find the night market beside Lake Pamvotida, or **Xania** for a kalitsounia cooking workshop. Search and recommendations also recognize **Chania** and **Patras**, as well as Greek spellings such as **Χανιά** and **Αθήνα**. The interface stays in English.
 
 > **Using the demo safely**
 >
@@ -63,7 +69,7 @@ For example, suppose these are the only four eligible events near you.
 
 ### Personalize your picks
 
-- **Try a different city.** Open **Profile → Edit**, change **City** from Riverton to Athens, tap **Done**, and return to **Explore → Recommended**. Compare the venues and reasons for the top pick. Change the city back whenever you like.
+- **Try a different city.** Open **Profile → Edit**, change **City** from Athens to Thessaloniki, tap **Done**, and return to **Explore → Recommended**. Compare the venues and reasons for the top pick. Change the city back whenever you like.
 - **Set a preference or a strict limit.** Under **Profile → Edit → Recommendation preferences**, set **Event budget** and **Start time** to influence ranking. If you only want events up to €15, open the Explore filters and enter `15` in **Price range → Max**. Set it to `0` for free events.
 - **Hide or restore a suggestion.** Open an event and tap **Not interested**. To undo it, find the event in **All events**, open it and tap **Restore recommendations**.
 - **Rate past plans.** In **Profile → Event history**, open an event you attended. One or two stars count as negative feedback, three as neutral, and four or five as positive. The model uses the stars to rank similar events. Your written review stays private to the local profile.
@@ -140,7 +146,7 @@ The [CSV file](PLUG/model/interactions.csv) contains one row per user and candid
 
 From PLUG, run `npm run generate` to regenerate the dataset and fit the model. [The generator](PLUG/model/train.ts) uses seed 7501. [The dataset](PLUG/model/interactions.jsonl.gz) contains gzip-compressed JSON Lines. Each line records a synthetic user number, profile, prior history, candidate event and outcome.
 
-There are 3,000 users with 16 distinct candidates each, giving **48,000 exposures**. Outcomes include 40,694 skips, 4,783 saves and 2,523 Going actions. The generator samples related categories and hobbies, local and distant events, zero to five prior interactions, different budgets and preferred times. It varies prices, dates, distances and crowd sizes across 187 example listings in 16 cities, including 160 local editions of ten activity types. Profiles with similar preferences can make different decisions because the simulation also varies willingness to travel, enthusiasm and availability.
+There are 3,000 users with 16 distinct candidates each, giving **48,000 exposures**. Outcomes include 40,853 skips, 4,664 saves and 2,483 Going actions. The generator samples related categories and hobbies, local and distant events, zero to five prior interactions, different budgets and preferred times. It varies prices, dates, distances and crowd sizes across 187 example listings in 16 Greek cities, including 160 local editions of ten activity types. Profiles with similar preferences can make different decisions because the simulation also varies willingness to travel, enthusiasm and availability.
 
 The [feature code](PLUG/src/features.ts) is shared by training and inference.
 
@@ -166,28 +172,28 @@ Training uses 2,400 users (38,400 rows). Evaluation uses 600 different users (9,
 
 | Event model | Precision at 3 ↑ | Log loss ↓ |
 | --- | ---: | ---: |
-| Constant | 15.06% | 0.4213 |
-| Random forest | 43.50% | 0.3056 |
-| Logistic regression | **45.11%** | **0.2959** |
+| Constant | 14.33% | 0.4131 |
+| Random forest | **44.22%** | 0.2972 |
+| Logistic regression | 44.17% | **0.2887** |
 
-We selected logistic regression because it ranked more positive examples in the first three positions and achieved lower log loss. The overall held-out positive rate was 14.92%. These scores evaluate the underlying event models before display filters and diversity adjustments. The same holdout informed selection. The simulator and models share signals, so the results do not establish accuracy on real people or unseen catalogs.
+Logistic regression powers the app because it achieved the lowest log loss. The random forest found one more positive example across the 1,800 top-three positions. The overall held-out positive rate was 14.45%. These scores evaluate the underlying event models before display filters and diversity adjustments. The same holdout informed selection. The simulator and models share signals, so the results do not establish accuracy on real people or unseen catalogs.
 
 ### Buddy model
 
-The training script separately samples six possible introductions per synthetic profile, within each split. The 18,000 pairs are generated in memory from the saved profiles. Outcomes are probabilistic and simulated. A second logistic regression learns from 14,400 pairs using shared interests, favorite categories, same city, event start time relative to each person's preference and group style. On 3,600 held-out pairs its log loss was **0.3852** against **0.4583** for a constant prediction. [Pair features](PLUG/src/buddy.ts) and [learned weights](PLUG/src/buddyWeights.json) power the swipe order. Compatibility estimates never imply consent or actual attendance.
+The training script separately samples six possible introductions per synthetic profile, within each split. The 18,000 pairs are generated in memory from the saved profiles. Outcomes are probabilistic and simulated. A second logistic regression learns from 14,400 pairs using shared interests, favorite categories, same city, event start time relative to each person's preference and group style. On 3,600 held-out pairs its log loss was **0.3881** against **0.4644** for a constant prediction. [Pair features](PLUG/src/buddy.ts) and [learned weights](PLUG/src/buddyWeights.json) power the swipe order. Compatibility estimates never imply consent or actual attendance.
 
 ### Classification on held-out users
 
 | Model | Precision | Recall | F1-score | ROC-AUC |
 | --- | ---: | ---: | ---: | ---: |
 | Event constant | 0.0000 | 0.0000 | 0.0000 | 0.5000 |
-| Event random forest | 0.6543 | 0.2591 | 0.3712 | 0.8573 |
-| **Event logistic regression** | **0.6377** | **0.3638** | **0.4633** | **0.8664** |
-| Buddy logistic regression | 0.6186 | 0.2370 | 0.3427 | 0.7670 |
+| Event random forest | 0.7015 | 0.2322 | 0.3489 | 0.8631 |
+| **Event logistic regression** | **0.6441** | **0.3562** | **0.4587** | **0.8684** |
+| Buddy logistic regression | 0.6552 | 0.2409 | 0.3523 | 0.7667 |
 
 [Full evaluation results](PLUG/model/metrics.json) are regenerated by training. For classification, scores of 0.50 or higher predict a positive outcome (engagement or a simulated positive introduction). Precision measures how many predicted positives were correct. Recall measures how many actual positives were found. F1 is their harmonic mean. The constant event model predicts no positives at this threshold, so precision and F1 are reported as zero.
 
-ROC-AUC measures how often a positive example outranks a negative one across thresholds, giving ties half credit. The event model ranks well but catches only 36.38% of positive actions at the 0.50 cutoff. Explore uses a separate 40% display cutoff for additional picks. Precision at 3 measures the share of positive actions among each user's three highest-ranked candidates.
+ROC-AUC measures how often a positive example outranks a negative one across thresholds, giving ties half credit. The event model ranks well but catches only 35.62% of positive actions at the 0.50 cutoff. Explore uses a separate 40% display cutoff for additional picks. Precision at 3 measures the share of positive actions among each user's three highest-ranked candidates.
 
 ## 3. Connect the models
 
@@ -199,13 +205,13 @@ ROC-AUC measures how often a positive example outranks a negative one across thr
 
 The 40% cutoff applies to the unrounded model score before any category adjustment. The best local event stays visible even below 40%. If there are no other qualifying picks, you can switch to **All events**. Searches and filters narrow the selected feed. All events also hides match percentages on event details.
 
-We checked the cutoff using the 600 held-out synthetic profiles. For each profile we removed its highest-scoring local candidate and compared the remaining local candidates before and after the cutoff. The share saved or marked Going rose from 511 of 2,666 (19.2%) to 169 of 333 (50.8%). Only 216 profiles retained an additional pick. These figures describe the sampled candidates. The full catalog may produce different results. The 50% threshold in the classification report is separate.
+We checked the cutoff using the 600 held-out synthetic profiles. For each profile we removed its highest-scoring local candidate and compared the remaining local candidates before and after the cutoff. The share saved or marked Going rose from 478 of 2,620 (18.2%) to 140 of 274 (51.1%). Only 202 profiles retained an additional pick. These figures describe the sampled candidates. The full catalog may produce different results. The 50% threshold in the classification report is separate.
 
 Scores refresh when the profile, saves, plans, ratings or dismissals change. Model weights stay fixed until retraining. The training dataset stays outside the production bundle. Buddy suggestions use the separate pair model after accounting for age, interests, blocked and previously seen profiles. People search retains the original rule-based sorting.
 
 ## 4. Interface checks and fixes
 
-Run `npm test`, `npm run lint` and `npm run build` in PLUG. Fourteen regression tests cover feed selection, classification metrics, scoring, activity, eligibility, custom interests, feedback, overnight conflicts, external links, buddy preferences, catalog renewal, leap days and organizer notices. Browser checks used Chromium at widths of 320, 390, 480, 768, 1280 and 1440 pixels with external images and fonts blocked. They covered signup, login, navigation and the mobile layout on larger screens.
+Run `npm test`, `npm run lint` and `npm run build` in PLUG. Sixteen regression tests cover local recommendations in all 16 cities, alternate city spellings, saved workshop references, feed selection, classification metrics, scoring, activity, eligibility, custom interests, feedback, overnight conflicts, external links, buddy preferences, catalog renewal, leap days and organizer notices. Browser checks used Chromium at widths of 320, 390, 480, 768, 1280 and 1440 pixels with external images and fonts blocked. They covered signup, login, navigation and the mobile layout on larger screens.
 
 - Restored the Vite entry page and moved quick date options onto the active Explore screen. Tonight includes starts from 18:00 today. This weekend means the remaining Saturday and Sunday of this week. The date picker compares the full local date, including year.
 - Fixed login clearing interests and categories. Verified signup, edits, ranking changes and saved events after reload.

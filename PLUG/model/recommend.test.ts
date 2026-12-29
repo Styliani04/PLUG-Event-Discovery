@@ -1,6 +1,7 @@
 import { classification } from './metrics.ts'
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { restoreEventId } from '../src/updates.ts'
 import { templates } from '../src/catalog.ts'
 import { buildEventMatchMap, qualifiesForFeed, rankedPicks } from '../src/recommend.ts'
 
@@ -11,7 +12,7 @@ const alex = {
   favoriteCategories: ['Music & concerts'],
   bio: '',
   detail: '',
-  location: 'Riverton',
+  location: 'Athens',
   customInterest: '',
 }
 const get = (user = alex, saved: string[] = [], going: string[] = []) =>
@@ -20,7 +21,7 @@ const get = (user = alex, saved: string[] = [], going: string[] = []) =>
 test('rankings respond to interests, time, price and location', () => {
   const score = (changes = {}) => get({ ...alex, ...changes }).get('maple')!.score
   assert.ok(score() > score({ interests: [], favoriteCategories: [] }))
-  assert.ok(score() > score({ location: 'Berlin' }))
+  assert.ok(score() > score({ location: 'Patra' }))
   assert.ok(score({ preferredTime: 'Evening' }) > score({ preferredTime: 'Morning' }))
   assert.ok(score({ budget: 15 }) > score({ budget: 0 }))
   for (const match of get().values()) {
@@ -178,4 +179,27 @@ test('classification includes threshold ties and gives tied pairs half credit', 
   const rows = [0.9, 0.5, 0.5, 0.1].map((score, i) => ({ score, y: Number(i < 2) }))
   assert.deepEqual(classification(rows), { precision: 2/3, recall: 1, f1: 0.8, rocAuc: 0.875 })
   assert.equal(classification(rows.map(r => ({ ...r, score: 0.1 }))).rocAuc, 0.5)
+})
+
+test('every Greek city has local recommendations, including common alternate spellings', () => {
+  const cities = new Set([
+    'Athens', 'Thessaloniki', 'Kavala', 'Xanthi', 'Patra', 'Ioannina', 'Volos', 'Xania',
+    'Larissa', 'Heraklion', 'Kalamata', 'Rhodes', 'Corfu', 'Rethymno', 'Alexandroupoli', 'Nafplio',
+  ])
+  assert.equal(new Set(events.map(e => e.id)).size, events.length)
+  assert.deepEqual(new Set(events.map(e => e.location.split(', ')[1])), cities)
+  for (const city of cities) {
+    const matches = get({ ...alex, location: city })
+    const best = events.find(e => matches.get(e.id)?.rank === 1)!
+    assert.ok(best.location.endsWith(', ' + city))
+  }
+  for (const [location, city] of [['Chania', 'Xania'], ['Χανιά', 'Xania'], ['Patras', 'Patra'], ['Αθήνα', 'Athens']]) {
+    assert.ok(get({ ...alex, location }).get('local-' + city + '-0')?.local)
+  }
+})
+
+test('old workshop references retain their activity and edition', () => {
+  assert.equal(restoreEventId('local-Barcelona-4~2'), 'local-Xania-4~2')
+  assert.equal(restoreEventId('local-Athens-3'), 'local-Athens-3')
+  assert.equal(restoreEventId('created-123'), 'created-123')
 })

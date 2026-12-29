@@ -1,5 +1,20 @@
 import { templates, type EventItem } from './catalog.ts'
 
+// City names were part of persisted workshop IDs. Keep the original edition
+// and date when restoring a saved plan, group, rating or chat reference.
+const previousCities = new Map(Object.entries({
+  Riverton: 'Rethymno', Rotterdam: 'Kalamata', Berlin: 'Patra', Porto: 'Ioannina',
+  Lisbon: 'Kavala', Amsterdam: 'Xanthi', Dublin: 'Larissa', Barcelona: 'Xania',
+  London: 'Heraklion', Copenhagen: 'Rhodes', Stockholm: 'Volos', Edinburgh: 'Corfu',
+  Hamburg: 'Alexandroupoli', Brighton: 'Nafplio',
+}))
+
+export function restoreEventId(id: string) {
+  return id.replace(/^local-([A-Za-z]+)-(?=\d+(?:~\d+)?$)/, (prefix, city) =>
+    previousCities.has(city) ? 'local-' + previousCities.get(city) + '-' : prefix,
+  )
+}
+
 const days = 43
 const offsetFor = (index: number) =>
   index < 27 ? Math.floor(index / 3) : 1 + (((index - 27) * 11) % 42)

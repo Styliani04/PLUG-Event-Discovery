@@ -177,16 +177,26 @@ export const interestKeywordMap: Record<string, string[]> = {
   Film: ['film', 'cinema', 'screening', 'documentary', 'animation'],
   Painting: ['creative', 'ceramic', 'workshop', 'art', 'visual'],
   Pottery: ['pottery', 'ceramics', 'clay', 'glazing', 'kiln', 'stoneware'],
-  Cooking: ['food', 'street food', 'cooking', 'dumplings', 'bao', 'tasting', 'pastry', 'market'],
+  Cooking: ['food', 'street food', 'cooking', 'bougatsa', 'pie', 'tasting', 'pastry', 'market'],
   Coffee: ['coffee', 'espresso', 'matcha', 'roastery', 'cafe', 'pour over'],
   Nightlife: ['nightlife', 'late night', 'dj', 'karaoke', 'comedy', 'techno', 'lounge'],
   Hiking: ['hike', 'trail', 'cliffs', 'forest', 'coastal', 'outdoor'],
-  Travel: ['weekend escape', 'coastal', 'city', 'walk', 'lisbon', 'porto', 'barcelona'],
+  Travel: ['weekend escape', 'coastal', 'city', 'walk', 'old town', 'island', 'waterfront'],
   'Study groups': ['study', 'co study', 'pomodoro', 'exam', 'cafe'],
   Networking: ['mixer', 'networking', 'founders', 'startup', 'pitch', 'mentor'],
   Volunteering: ['volunteer', 'sustainability', 'climate', 'impact', 'community'],
   'Community events': ['community', 'free', 'communal', 'social', 'collective'],
 }
+
+// Accept local spellings while keeping city labels in English.
+const cityAliases = new Map(Object.entries({
+  αθηνα: 'athens', athina: 'athens', θεσσαλονικη: 'thessaloniki', salonika: 'thessaloniki',
+  καβαλα: 'kavala', ξανθη: 'xanthi', πατρα: 'patra', patras: 'patra',
+  ιωαννινα: 'ioannina', γιαννενα: 'ioannina', βολος: 'volos', χανια: 'xania', chania: 'xania',
+  λαρισα: 'larissa', larisa: 'larissa', ηρακλειο: 'heraklion', iraklio: 'heraklion',
+  καλαματα: 'kalamata', ροδος: 'rhodes', rodos: 'rhodes', κερκυρα: 'corfu', kerkyra: 'corfu',
+  ρεθυμνο: 'rethymno', αλεξανδρουπολη: 'alexandroupoli', ναυπλιο: 'nafplio',
+}))
 
 export const normalizeLookup = (value: string) =>
   value
@@ -195,6 +205,7 @@ export const normalizeLookup = (value: string) =>
     .replace(/[\u0300-\u036f]/g, '')
     .replace(/[^\p{L}\p{N}]+/gu, ' ')
     .trim()
+    .replace(/[\p{L}\p{N}]+/gu, (word) => cityAliases.get(word) ?? word)
 
 export type Preferences = {
   interests: string[]

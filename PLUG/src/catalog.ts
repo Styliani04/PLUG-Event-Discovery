@@ -27,13 +27,13 @@ export const templates: Omit<EventItem, 'day' | 'date'>[] = [
     category: 'Music',
     time: '20:00–22:30',
     venue: 'The Loft',
-    location: 'Old Town, Riverton',
+    location: 'Psyrri, Athens',
     price: 15,
     distance: 1.8,
     image:
       'https://images.unsplash.com/photo-1506157786151-b8491531f063?auto=format&fit=crop&w=1000&q=85',
     description:
-      "An intimate indie performance at one of Riverton's best-loved small venues. Expect warm harmonies, close-up storytelling, and a relaxed crowd of curious music fans.\n\nDoors open early for a stripped-back acoustic support set and student-priced drinks. Come for the live music, stay for the post-show vinyl swap hosted by the band.",
+      "An intimate indie performance at a small venue tucked into the lanes of Psyrri. Expect warm harmonies, close-up storytelling, and a relaxed crowd of curious music fans.\n\nDoors open early for a stripped-back acoustic support set and student-priced drinks. Come for the live music, stay for the post-show vinyl swap hosted by the band.",
     buddyCount: 28,
     tag: 'Acoustic & vinyl',
   },
@@ -42,8 +42,8 @@ export const templates: Omit<EventItem, 'day' | 'date'>[] = [
     title: 'AI & LLM Student Buildathon',
     category: 'Tech',
     time: '09:30–20:00',
-    venue: 'Innovation Dock',
-    location: 'M4H District, Rotterdam',
+    venue: 'Port Innovation Lab',
+    location: 'Ladadika, Thessaloniki',
     price: 0,
     distance: 5.1,
     image:
@@ -58,8 +58,8 @@ export const templates: Omit<EventItem, 'day' | 'date'>[] = [
     title: 'Underground Electronic & Techno Night',
     category: 'Nightlife',
     time: '22:00–03:30',
-    venue: 'Kraftwerk Hall',
-    location: 'Kreuzberg, Berlin',
+    venue: 'Old Port Warehouse',
+    location: 'Old Port, Patra',
     price: 42,
     distance: 6.6,
     image:
@@ -74,8 +74,8 @@ export const templates: Omit<EventItem, 'day' | 'date'>[] = [
     title: 'Exam Sprint & Lo-Fi Co-Study Night',
     category: 'Career',
     time: '18:00–22:00',
-    venue: 'Chapter House Café',
-    location: 'Campus Quarter, Riverton',
+    venue: 'Campus Corner Café',
+    location: 'Zografou, Athens',
     price: 0,
     distance: 1.4,
     image:
@@ -90,14 +90,14 @@ export const templates: Omit<EventItem, 'day' | 'date'>[] = [
     title: 'Street Food & Vinyl Night Market',
     category: 'Food',
     time: '17:00–23:00',
-    venue: 'Riverside Yard',
-    location: 'Ribeira, Porto',
+    venue: 'Pamvotida Market Yard',
+    location: 'Molos, Ioannina',
     price: 0,
     distance: 3.4,
     image:
       'https://images.unsplash.com/photo-1780767571176-6e173e76593d?auto=format&fit=crop&w=1000&q=85',
     description:
-      'A winter night market bringing together independent street-food kitchens, crate-digging vinyl stalls, local makers, and open-air DJs beneath the lights by the Douro.\n\nEntry is free, with student tasting plates available from €4. Expect Portuguese classics, vegan pop-ups, spiced hot chocolate, and long communal tables made for meeting new people.',
+      'A winter night market bringing together independent street-food kitchens, crate-digging vinyl stalls, local makers, and open-air DJs beneath the lights beside Lake Pamvotida.\n\nEntry is free, with student tasting plates available from €4. Expect Epirus cheese pies and grilled souvlaki, vegan pop-ups, spiced hot chocolate, and long communal tables made for meeting new people.',
     buddyCount: 74,
     tag: 'Free entry',
   },
@@ -106,14 +106,14 @@ export const templates: Omit<EventItem, 'day' | 'date'>[] = [
     title: 'Indie Rooftop Acoustic Session',
     category: 'Music',
     time: '16:30–19:30',
-    venue: 'Miradouro 21',
-    location: 'Alfama, Lisbon',
+    venue: 'Panagia Roof Garden',
+    location: 'Panagia, Kavala',
     price: 12,
     distance: 2.6,
     image:
       'https://images.unsplash.com/photo-1524368535928-5b5e00ddc76b?auto=format&fit=crop&w=1000&q=85',
     description:
-      "Three emerging indie artists play stripped-back acoustic sets as the sun drops over Lisbon's tiled rooftops. The mood is close, warm, and made for discovering a new favorite song.\n\nYour ticket includes a welcome drink and access to the after-set listening lounge.",
+      "Three emerging indie artists play stripped-back acoustic sets as the sun drops over Kavala's old town and the Aegean. The mood is close, warm, and made for discovering a new favorite song.\n\nYour ticket includes a welcome drink and access to the after-set listening lounge.",
     buddyCount: 46,
     tag: 'Golden hour favorite',
   },
@@ -122,14 +122,14 @@ export const templates: Omit<EventItem, 'day' | 'date'>[] = [
     title: 'Winter Lights & Indie Sound Festival',
     category: 'Festivals',
     time: '16:00–01:00',
-    venue: 'Warehouse District',
-    location: 'Canal Quarter, Riverton',
+    venue: 'Gasworks Courtyard',
+    location: 'Gazi, Athens',
     price: 55,
     distance: 3.1,
     image:
       'https://images.unsplash.com/photo-1459749411175-04bf5292ceea?auto=format&fit=crop&w=1000&q=85',
     description:
-      "Three indoor-outdoor stages of live indie bands, synth-pop acts, projection mapping, and late-night DJs taking over Riverton's historic canal warehouses between holidays.\n\nYour pass covers all three stages, interactive light rooms, and the heated street-food courtyard. Early-bird student groups save on shuttle rides home after midnight.",
+      "Three indoor-outdoor stages of live indie bands, synth-pop acts, projection mapping, and late-night DJs taking over the old gasworks in Gazi.\n\nYour pass covers all three stages, interactive light rooms, and the heated street-food courtyard. Early-bird student groups save on shuttle rides home after midnight.",
     buddyCount: 142,
     tag: 'Festival pass',
   },
@@ -138,8 +138,8 @@ export const templates: Omit<EventItem, 'day' | 'date'>[] = [
     title: 'Rapid UI/UX Design Jam: Better City Life',
     category: 'Tech',
     time: '12:00–18:00',
-    venue: 'The Tram Depot',
-    location: 'De Pijp, Amsterdam',
+    venue: 'Tobacco Warehouse Studio',
+    location: 'Kapnapothikes, Xanthi',
     price: 8,
     distance: 4.2,
     image:
@@ -154,14 +154,14 @@ export const templates: Omit<EventItem, 'day' | 'date'>[] = [
     title: 'Late-Night Ceramics & Espresso Workshop',
     category: 'Workshops',
     time: '19:00–21:30',
-    venue: 'Soft Earth Studio & Café',
-    location: 'Market Quarter, Riverton',
+    venue: 'Koukaki Clay Studio',
+    location: 'Koukaki, Athens',
     price: 15,
     distance: 4.7,
     image:
       'https://images.unsplash.com/photo-1760018861921-43af85ea6c4f?auto=format&fit=crop&w=1000&q=85',
     description:
-      'A relaxed evening workshop with local ceramicist Lea Moreno. Learn simple hand-building techniques and shape a stoneware mug, matcha bowl, or planter at your own pace.\n\nClay, glazing, kiln firing, and a freshly pulled espresso or oat matcha are included. No experience is needed, and finished pieces can be picked up the following week.',
+      'A relaxed evening workshop with local ceramicist Daphne Laskari. Learn simple hand-building techniques and shape a stoneware mug, matcha bowl, or planter at your own pace.\n\nClay, glazing, kiln firing, and a freshly pulled espresso or oat matcha are included. No experience is needed, and finished pieces can be picked up the following week.',
     buddyCount: 19,
     tag: 'Clay & espresso',
   },
@@ -170,8 +170,8 @@ export const templates: Omit<EventItem, 'day' | 'date'>[] = [
     title: 'Outdoor Short Film Night',
     category: 'Film',
     time: '20:30–23:00',
-    venue: 'Juniper Courtyard',
-    location: 'Riverside, Riverton',
+    venue: 'Thiseio Cinema Garden',
+    location: 'Thiseio, Athens',
     price: 8,
     distance: 5.4,
     image:
@@ -186,8 +186,8 @@ export const templates: Omit<EventItem, 'day' | 'date'>[] = [
     title: 'Student Startup Pitch & Coffee Mixer',
     category: 'Career',
     time: '17:30–20:30',
-    venue: 'Foundry Coffee Lab',
-    location: 'Smithfield, Dublin',
+    venue: 'Pineios Coffee Lab',
+    location: 'Frourio, Larissa',
     price: 5,
     distance: 2.9,
     image:
@@ -202,14 +202,14 @@ export const templates: Omit<EventItem, 'day' | 'date'>[] = [
     title: 'Morning Park Breathwork & Flow Yoga',
     category: 'Wellness',
     time: '09:00–10:30',
-    venue: 'Ciutadella Park',
-    location: 'El Born, Barcelona',
+    venue: 'Municipal Garden',
+    location: 'City Centre, Xania',
     price: 0,
     distance: 3.7,
     image:
       'https://images.unsplash.com/photo-1506126613408-eca07ce68773?auto=format&fit=crop&w=1000&q=85',
     description:
-      'Reset your Sunday with guided breathwork, an accessible outdoor flow yoga session, and ten minutes of quiet mindfulness beneath the palms in Ciutadella Park.\n\nAll levels are welcome and no experience or flexibility is expected. Bring a mat or beach towel and stay afterward for a free herbal tea circle with the student wellness collective.',
+      'Reset your Sunday with guided breathwork, an accessible outdoor flow yoga session, and ten minutes of quiet mindfulness beneath the trees in the Municipal Garden of Xania.\n\nAll levels are welcome and no experience or flexibility is expected. Bring a mat or beach towel and stay afterward for a free herbal tea circle with the student wellness collective.',
     buddyCount: 31,
     tag: 'Free community session',
   },
@@ -218,8 +218,8 @@ export const templates: Omit<EventItem, 'day' | 'date'>[] = [
     title: 'Street Dance Cypher & Open Jam',
     category: 'Sports',
     time: '17:00–21:00',
-    venue: 'Underground Atrium',
-    location: 'Southbank, London',
+    venue: 'Koules Dance Hall',
+    location: 'Venetian Harbour, Heraklion',
     price: 7,
     distance: 4.5,
     image:
@@ -234,8 +234,8 @@ export const templates: Omit<EventItem, 'day' | 'date'>[] = [
     title: 'Open-Mic Stand-Up Comedy & Karaoke',
     category: 'Nightlife',
     time: '19:30–23:30',
-    venue: 'The Lantern Room',
-    location: 'Nørrebro, Copenhagen',
+    venue: 'Valaoritou Comedy Club',
+    location: 'Valaoritou, Thessaloniki',
     price: 12,
     distance: 4.9,
     image:
@@ -250,8 +250,8 @@ export const templates: Omit<EventItem, 'day' | 'date'>[] = [
     title: '3v3 Street Basketball Tournament',
     category: 'Sports',
     time: '14:00–18:00',
-    venue: 'West Court',
-    location: 'Poblenou, Barcelona',
+    venue: 'Nea Chora Courts',
+    location: 'Nea Chora, Xania',
     price: 5,
     distance: 5.8,
     image:
@@ -266,8 +266,8 @@ export const templates: Omit<EventItem, 'day' | 'date'>[] = [
     title: 'Sunset 5K Social Run Club',
     category: 'Sports',
     time: '17:00–18:45',
-    venue: 'East River Steps',
-    location: 'Södermalm, Stockholm',
+    venue: 'Argonauts Promenade',
+    location: 'Waterfront, Volos',
     price: 0,
     distance: 2.2,
     image:
@@ -282,14 +282,14 @@ export const templates: Omit<EventItem, 'day' | 'date'>[] = [
     title: 'Analog 35mm Street Photo Walk',
     category: 'Art',
     time: '13:00–16:00',
-    venue: 'North Gate Photo Lab',
-    location: 'Leith, Edinburgh',
+    venue: 'Liston Photo Lab',
+    location: 'Old Town, Corfu',
     price: 10,
     distance: 4.4,
     image:
       'https://images.unsplash.com/photo-1452780212940-6f5c0d14d848?auto=format&fit=crop&w=1000&q=85',
     description:
-      "Wander Leith's painted shopfronts, docks, and cobbled lanes with a documentary photographer sharing practical prompts on natural light, framing, and candid portraits.\n\nAny camera is welcome, from vintage SLRs to disposables and phones. The walk finishes back at the lab with a darkroom demo and discounted 35mm film processing.",
+      "Wander the arcades of the Liston and the narrow lanes of Corfu’s old town with a documentary photographer sharing practical prompts on natural light, framing, and candid portraits.\n\nAny camera is welcome, from vintage SLRs to disposables and phones. The walk finishes back at the lab with a darkroom demo and discounted 35mm film processing.",
     buddyCount: 24,
     tag: 'Creative city walk',
   },
@@ -298,8 +298,8 @@ export const templates: Omit<EventItem, 'day' | 'date'>[] = [
     title: 'Youth Tech & Sustainability Forum',
     category: 'Career',
     time: '10:30–16:00',
-    venue: 'Greenhouse Forum',
-    location: 'Schanzenviertel, Hamburg',
+    venue: 'Lighthouse Forum',
+    location: 'Waterfront, Alexandroupoli',
     price: 0,
     distance: 6.1,
     image:
@@ -314,14 +314,14 @@ export const templates: Omit<EventItem, 'day' | 'date'>[] = [
     title: 'Weekend Coastal Trail Hike',
     category: 'Outdoors',
     time: '08:00–18:30',
-    venue: 'Brighton Station Meet Point',
-    location: 'North Laine, Brighton',
+    venue: 'Arvanitia Beach Meeting Point',
+    location: 'Arvanitia, Nafplio',
     price: 25,
     distance: 8.3,
     image:
       'https://images.unsplash.com/photo-1551632811-561732d1e306?auto=format&fit=crop&w=1000&q=85',
     description:
-      'A guided student day hike along the white chalk cliffs of the Seven Sisters trail, packed with panoramic sea views, beach picnic stops, and an easygoing group pace.\n\nTicket includes return group coach transport from Brighton, an experienced trail leader, and hot drinks at the finish. Bring layered clothing, water, and sturdy sneakers.',
+      'A guided student day hike along the coastal path from Arvanitia to Karathona, packed with panoramic sea views, beach picnic stops, and an easygoing group pace.\n\nTicket includes a group transfer back to Nafplio, an experienced trail leader, and hot drinks at the finish. Bring layered clothing, water, and sturdy sneakers.',
     buddyCount: 36,
     tag: 'Weekend escape',
   },
@@ -330,8 +330,8 @@ export const templates: Omit<EventItem, 'day' | 'date'>[] = [
     title: 'Open-Source AI & Coffee Lab',
     category: 'Tech',
     time: '17:30–20:30',
-    venue: 'Bitcraft Commons',
-    location: 'Campus Quarter, Riverton',
+    venue: 'Ilisia Coding Commons',
+    location: 'Ilisia, Athens',
     price: 0,
     distance: 1.9,
     image:
@@ -346,8 +346,8 @@ export const templates: Omit<EventItem, 'day' | 'date'>[] = [
     title: 'Indie & Electronic Live Showcase',
     category: 'Music',
     time: '20:00–23:30',
-    venue: 'Signal Works',
-    location: 'Canal Quarter, Riverton',
+    venue: 'Kerameikos Sound Studio',
+    location: 'Kerameikos, Athens',
     price: 14,
     distance: 2.3,
     image:
@@ -362,14 +362,14 @@ export const templates: Omit<EventItem, 'day' | 'date'>[] = [
     title: 'Board Games, Coffee & Street Bites',
     category: 'Food',
     time: '15:00–19:30',
-    venue: 'Roastery Yard',
-    location: 'De Pijp, Amsterdam',
+    venue: 'Kosynthos Coffee Yard',
+    location: 'Old Town, Xanthi',
     price: 6,
     distance: 3.2,
     image:
       'https://images.unsplash.com/photo-1509042239860-f550ce710b93?auto=format&fit=crop&w=1000&q=85',
     description:
-      'Grab a table for modern strategy board games, quick social party games, specialty espresso tastings, and warm street-food bao and dumplings.\n\nGame hosts teach every rulebook in five minutes so solo visitors can jump straight into a friendly table and meet new people.',
+      'Grab a table for modern strategy board games, quick social party games, specialty espresso tastings, and warm bougatsa and cheese pies.\n\nGame hosts teach every rulebook in five minutes so solo visitors can jump straight into a friendly table and meet new people.',
     buddyCount: 47,
     tag: 'Games & coffee',
   },
@@ -378,8 +378,8 @@ export const templates: Omit<EventItem, 'day' | 'date'>[] = [
     title: 'Electronic Vinyl & Jazz-House Lounge',
     category: 'Nightlife',
     time: '21:30–02:00',
-    venue: 'Velvet Vault',
-    location: 'Ribeira, Porto',
+    venue: 'Kastro Vinyl Bar',
+    location: 'Kastro, Ioannina',
     price: 18,
     distance: 3.6,
     image:
@@ -394,8 +394,8 @@ export const templates: Omit<EventItem, 'day' | 'date'>[] = [
     title: 'Evening Bouldering, Yoga & Smoothie Social',
     category: 'Sports',
     time: '18:30–21:00',
-    venue: 'Granite Loft',
-    location: 'Old Town, Riverton',
+    venue: 'Taygetos Climbing Loft',
+    location: 'Historic Centre, Kalamata',
     price: 16,
     distance: 2.1,
     image:
@@ -410,8 +410,8 @@ export const templates: Omit<EventItem, 'day' | 'date'>[] = [
     title: 'Sunrise Street Photography & Espresso Walk',
     category: 'Art',
     time: '08:30–11:30',
-    venue: 'Atelier El Born',
-    location: 'El Born, Barcelona',
+    venue: 'Mandraki Espresso Bar',
+    location: 'Mandraki, Rhodes',
     price: 9,
     distance: 3.5,
     image:
@@ -426,8 +426,8 @@ export const templates: Omit<EventItem, 'day' | 'date'>[] = [
     title: 'Sustainability, Startups & Impact Mixer',
     category: 'Career',
     time: '18:00–21:00',
-    venue: 'Impact Hub',
-    location: 'Kreuzberg, Berlin',
+    venue: 'Achaia Green Hub',
+    location: 'Psila Alonia, Patra',
     price: 0,
     distance: 4.8,
     image:
@@ -442,20 +442,20 @@ export const templates: Omit<EventItem, 'day' | 'date'>[] = [
     title: 'Coastal Trail Hike & Gravel Cycling Day',
     category: 'Outdoors',
     time: '09:00–16:30',
-    venue: 'Harbor Trailhead',
-    location: 'Södermalm, Stockholm',
+    venue: 'Anavros Trailhead',
+    location: 'Anavros, Volos',
     price: 18,
     distance: 3.9,
     image:
       'https://images.unsplash.com/photo-1517649763962-0c623066013b?auto=format&fit=crop&w=1000&q=85',
     description:
-      'Choose between a scenic coastal hiking group or a social gravel cycling loop through waterfront pine forests, reuniting midday for a lakeside campfire cooking picnic.\n\nGreat for travelers, outdoor lovers, and active folks looking to unplug in nature and swap stories over hot drinks.',
+      'Choose between a scenic coastal hiking group or a social gravel cycling loop through the foothills of Mount Pelion, reuniting midday for a picnic by the sea.\n\nGreat for travelers, outdoor lovers, and active folks looking to unplug in nature and swap stories over hot drinks.',
     buddyCount: 44,
     tag: 'Hike & cycle',
   },
 ]
 
-// Fictional local editions use different venues, prices and start times.
+// Fictional local editions use local venues, prices and recipes.
 const workshops: [string, string, string, string, number, number, string][] = [
   [
     'Music',
@@ -495,12 +495,12 @@ const workshops: [string, string, string, string, number, number, string][] = [
   ],
   [
     'Food',
-    'Dumpling making circle',
+    'Greek cooking workshop',
     'Community Kitchen',
     '18:00–20:30',
     18,
     4,
-    'Learn three folds and cook a shared meal. Ask the host about allergens before attending.',
+    'Cook a local specialty together and share a meal. Ask the host about allergens before attending.',
   ],
   [
     'Workshops',
@@ -548,18 +548,33 @@ const workshops: [string, string, string, string, number, number, string][] = [
     'Meet neighborhood projects and learn how to join a weekly volunteer team.',
   ],
 ]
-const districts = new Map(templates.map((e) => [e.location.split(', ')[1], e.location]))
-districts.set('Athens', 'Koukaki, Athens')
-districts.set('Thessaloniki', 'Ladadika, Thessaloniki')
-Array.from(districts).forEach(([city, location], i) => {
+const districts = [
+  ['Rethymno', 'Old Town', 'Cretan cheese pies'],
+  ['Kalamata', 'Historic Centre', 'olive bread'],
+  ['Patra', 'Psila Alonia', 'tentoura biscuits'],
+  ['Ioannina', 'Molos', 'Epirus flour pie'],
+  ['Kavala', 'Panagia', 'almond kourabiedes'],
+  ['Xanthi', 'Old Town', 'kariokes chocolate treats'],
+  ['Larissa', 'Frourio', 'Thessalian greens pie'],
+  ['Xania', 'Koum Kapi', 'kalitsounia'],
+  ['Heraklion', 'Lakkos', 'Cretan dakos'],
+  ['Rhodes', 'Mandraki', 'pitaroudia chickpea fritters'],
+  ['Volos', 'Palia', 'Pelion spetzofai'],
+  ['Corfu', 'Old Town', 'pastitsada'],
+  ['Alexandroupoli', 'Waterfront', 'Thracian leek pie'],
+  ['Nafplio', 'Pronia', 'Argolis orange cake'],
+  ['Athens', 'Koukaki', 'spinach and feta pie'],
+  ['Thessaloniki', 'Ladadika', 'custard bougatsa'],
+]
+districts.forEach(([city, district, dish], i) => {
   workshops.forEach(([category, title, venue, time, price, image, description], j) => {
-    const district = location.split(',')[0]
+    const localTitle = category === 'Food' ? title + ' – ' + dish : title
     templates.push({
       id: 'local-' + city + '-' + j,
       category,
-      title: title + ' · ' + city,
+      title: localTitle + ' · ' + city,
       venue: district + ' ' + venue,
-      location,
+      location: district + ', ' + city,
       time,
       price: price ? price + (i % 4) : 0,
       image: templates[image].image,

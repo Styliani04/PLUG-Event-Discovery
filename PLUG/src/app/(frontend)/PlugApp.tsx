@@ -1,7 +1,7 @@
 'use client'
 
 import defaultProfilePhoto from "../../alex.webp?inline"
-import { catalogFor, changes, details, syncUpdates, type EventNotice, type WatchState } from "../../updates"
+import { catalogFor, restoreEventId, changes, details, syncUpdates, type EventNotice, type WatchState } from "../../updates"
 import { type EventItem } from "../../catalog"
 import { interestKeywordMap, normalizeLookup } from "../../features"
 import { pair, probability, styles, times } from "../../buddy"
@@ -197,11 +197,11 @@ const categoryOptions: { label: string; icon: IconName }[] = [
 ]
 
 const defaultUserProfile: UserProfile = {
-  name: "Alexandra Morgan",
-  username: "alexmorgan",
+  name: "Alexandra Papadopoulou",
+  username: "alexandra.p",
   email: "alex@example.com",
   age: 25,
-  location: "Riverton",
+  location: "Athens",
   bio: "Curious local, live music regular, and always up for trying somewhere new.",
   detail:
     "I’m usually the person building the playlist, finding the after-show food spot, and convincing everyone that one more event is a good idea.",
@@ -392,14 +392,14 @@ const pastEvents: EventItem[] = [
     date: "Sun, 12 Apr",
     day: "12",
     time: "19:30–22:00",
-    venue: "Old Town Arts District",
-    location: "Old Town, Riverton",
+    venue: "Metaxourgeio Art Space",
+    location: "Metaxourgeio, Athens",
     price: 12,
     distance: 1.5,
     image:
       "https://images.unsplash.com/photo-1561214115-f2f134cc4912?auto=format&fit=crop&w=600&q=80",
     description:
-      "An after-hours stroll through independent contemporary galleries in Old Town, complete with artist Q&As, warm studio lighting, and relaxed small-group conversations.",
+      "An after-hours stroll through independent contemporary galleries in Metaxourgeio, complete with artist Q&As, warm studio lighting, and relaxed small-group conversations.",
     buddyCount: 22,
     tag: "Gallery & art",
     dateValue: "2026-04-12",
@@ -412,7 +412,7 @@ const pastEvents: EventItem[] = [
     day: "29",
     time: "20:00–22:30",
     venue: "The Green Room",
-    location: "Riverside, Riverton",
+    location: "Pangrati, Athens",
     price: 18,
     distance: 2.3,
     image:
@@ -428,11 +428,11 @@ const pastEvents: EventItem[] = [
 const people: Person[] = [
   {
     id: "maya",
-    name: "Maya Lin",
-    username: "mayalin",
-    email: "maya.lin@example.com",
+    name: "Maria Antoniou",
+    username: "mariaantoniou",
+    email: "maria.antoniou@example.com",
     age: 24,
-    location: "Riverton",
+    location: "Athens",
     image:
       "https://images.unsplash.com/photo-1769535855703-f24f1c9a4d7d?auto=format&fit=crop&w=800&q=85",
     photos: [
@@ -442,18 +442,18 @@ const people: Person[] = [
     ],
     bio: "Illustrator, amateur drummer, and devoted finder of tiny music venues.",
     detail:
-      "I moved to Riverton last year and I'm slowly working through every independent venue in the city. Usually early, always by the front.",
+      "I moved to Athens last year and I'm slowly working through every independent venue in the city. Usually early, always by the front.",
     interests: ["Indie music", "Coffee", "Photography", "Other"],
     customInterest: "Vinyl swap nights",
     favoriteCategories: ["Music & concerts", "Workshops & classes"],
   },
   {
     id: "leo",
-    name: "Leo Bennett",
-    username: "leobennett",
-    email: "leo.bennett@example.com",
+    name: "Leonidas Nikolaou",
+    username: "leonidasnikolaou",
+    email: "leonidas.nikolaou@example.com",
     age: 26,
-    location: "Riverton",
+    location: "Athens",
     image:
       "https://images.unsplash.com/photo-1781935781399-9044dabd12db?auto=format&fit=crop&w=800&q=85",
     photos: [
@@ -461,7 +461,7 @@ const people: Person[] = [
       "https://images.unsplash.com/photo-1514525253161-7a46d19cd819?auto=format&fit=crop&w=800&q=85",
       "https://images.unsplash.com/photo-1504674900247-0877df9cc836?auto=format&fit=crop&w=800&q=85",
     ],
-    bio: "New to Riverton. Into live music, climbing, and finding the best late-night food.",
+    bio: "New to Athens. Into live music, climbing, and finding the best late-night food.",
     detail:
       "Designer by day, playlist curator by night. Happy to meet at the venue or grab something nearby before the show.",
     interests: ["Live music", "Climbing", "Cooking", "Electronic music"],
@@ -469,11 +469,11 @@ const people: Person[] = [
   },
   {
     id: "nora",
-    name: "Nora Vega",
-    username: "noravega",
-    email: "nora.vega@example.com",
+    name: "Eleni Vasileiou",
+    username: "elenivasileiou",
+    email: "eleni.vasileiou@example.com",
     age: 23,
-    location: "Riverton",
+    location: "Thessaloniki",
     image:
       "https://images.unsplash.com/photo-1553543195-2416c71a4fd1?auto=format&fit=crop&w=800&q=85",
     photos: [
@@ -490,11 +490,11 @@ const people: Person[] = [
   },
   {
     id: "sam",
-    name: "Samir Patel",
-    username: "samirpatel",
-    email: "samir.patel@example.com",
+    name: "Giorgos Makris",
+    username: "giorgosmakris",
+    email: "giorgos.makris@example.com",
     age: 27,
-    location: "Riverton",
+    location: "Ioannina",
     image:
       "https://images.unsplash.com/photo-1726140871824-5092b960af0e?auto=format&fit=crop&w=800&q=85",
     photos: [
@@ -510,11 +510,11 @@ const people: Person[] = [
   },
   {
     id: "chloe",
-    name: "Chloe Park",
-    username: "chloepark",
-    email: "chloe.park@example.com",
+    name: "Chloi Ralli",
+    username: "chloiralli",
+    email: "chloi.ralli@example.com",
     age: 23,
-    location: "Riverton",
+    location: "Athens",
     image:
       "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=800&q=85",
     photos: [
@@ -524,17 +524,17 @@ const people: Person[] = [
     ],
     bio: "Ceramics studio assistant, indie gig regular, and weekend espresso tinkerer.",
     detail:
-      "Half my week goes into wheel-throwing mugs, the other half into tiny acoustic rooms around Old Town.",
+      "Half my week goes into wheel-throwing mugs, the other half into tiny acoustic rooms around Psyrri.",
     interests: ["Pottery", "Indie music", "Photography", "Coffee"],
     favoriteCategories: ["Workshops & classes", "Music & concerts"],
   },
   {
     id: "ethan",
-    name: "Ethan Brooks",
-    username: "ethanbrooks",
-    email: "ethan.brooks@example.com",
+    name: "Nikos Georgiou",
+    username: "nikosgeorgiou",
+    email: "nikos.georgiou@example.com",
     age: 25,
-    location: "Riverton",
+    location: "Rhodes",
     image:
       "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=800&q=85",
     photos: [
@@ -551,11 +551,11 @@ const people: Person[] = [
   },
   {
     id: "sofia",
-    name: "Sofia Alvarez",
-    username: "sofiaalvarez",
-    email: "sofia.alvarez@example.com",
+    name: "Sofia Pappa",
+    username: "sofiapappa",
+    email: "sofia.pappa@example.com",
     age: 22,
-    location: "Riverton",
+    location: "Larissa",
     image:
       "https://images.unsplash.com/photo-1517841905240-472988babdf9?auto=format&fit=crop&w=800&q=85",
     photos: [
@@ -571,11 +571,11 @@ const people: Person[] = [
   },
   {
     id: "marcus",
-    name: "Marcus Reed",
-    username: "marcusreed",
-    email: "marcus.reed@example.com",
+    name: "Markos Dimitriou",
+    username: "markosdimitriou",
+    email: "markos.dimitriou@example.com",
     age: 26,
-    location: "Rotterdam",
+    location: "Thessaloniki",
     image:
       "https://images.unsplash.com/photo-1539571696357-5a69c17a67c6?auto=format&fit=crop&w=800&q=85",
     photos: [
@@ -591,11 +591,11 @@ const people: Person[] = [
   },
   {
     id: "hana",
-    name: "Hana Kobayashi",
-    username: "hanakobayashi",
-    email: "hana.kobayashi@example.com",
+    name: "Katerina Iordanou",
+    username: "katerinaiordanou",
+    email: "katerina.iordanou@example.com",
     age: 24,
-    location: "Amsterdam",
+    location: "Xanthi",
     image:
       "https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=800&q=85",
     photos: [
@@ -603,7 +603,7 @@ const people: Person[] = [
       "https://images.unsplash.com/photo-1529626455594-4ff0802cfb7e?auto=format&fit=crop&w=800&q=85",
       "https://images.unsplash.com/photo-1517245386807-bb43f82c33c4?auto=format&fit=crop&w=800&q=85",
     ],
-    bio: "Product designer sketching in tram cafés and hunting for clay and game nights.",
+    bio: "Product designer sketching in Old Town cafés and hunting for clay and game nights.",
     detail:
       "I love hands-on design jams, handmade ceramics, and welcoming tables where solo visitors feel right at home.",
     interests: ["Painting", "Pottery", "Board games", "Tech meetups"],
@@ -611,11 +611,11 @@ const people: Person[] = [
   },
   {
     id: "kai",
-    name: "Kai Lindqvist",
-    username: "kailindqvist",
-    email: "kai.lindqvist@example.com",
+    name: "Kostas Papas",
+    username: "kostaspapas",
+    email: "kostas.papas@example.com",
     age: 25,
-    location: "Stockholm",
+    location: "Volos",
     image:
       "https://images.unsplash.com/photo-1519085360753-af0119f7cbe7?auto=format&fit=crop&w=800&q=85",
     photos: [
@@ -625,17 +625,17 @@ const people: Person[] = [
     ],
     bio: "Architecture postgrad chasing waterfront 5K sunsets and gravel forest loops.",
     detail:
-      "Big believer in conversational pace runs followed by cardamom buns and candid sunrise photos.",
+      "Big believer in conversational pace runs followed by warm cheese pies and candid sunrise photos.",
     interests: ["Running", "Cycling", "Hiking", "Photography"],
     favoriteCategories: ["Sports & fitness", "Outdoor & adventure"],
   },
   {
     id: "priya",
-    name: "Priya Nair",
-    username: "priyanair",
-    email: "priya.nair@example.com",
+    name: "Ioanna Karagianni",
+    username: "ioannakaragianni",
+    email: "ioanna.karagianni@example.com",
     age: 24,
-    location: "Berlin",
+    location: "Patra",
     image:
       "https://images.unsplash.com/photo-1531746020798-e6953c6e8e04?auto=format&fit=crop&w=800&q=85",
     photos: [
@@ -651,11 +651,11 @@ const people: Person[] = [
   },
   {
     id: "lucas",
-    name: "Lucas Moreau",
-    username: "lucasmoreau",
-    email: "lucas.moreau@example.com",
+    name: "Loukas Andreou",
+    username: "loukasandreou",
+    email: "loukas.andreou@example.com",
     age: 23,
-    location: "Lisbon",
+    location: "Kavala",
     image:
       "https://images.unsplash.com/photo-1501196354995-cbb51c65aaea?auto=format&fit=crop&w=800&q=85",
     photos: [
@@ -663,7 +663,7 @@ const people: Person[] = [
       "https://images.unsplash.com/photo-1463453091185-61582044d556?auto=format&fit=crop&w=800&q=85",
       "https://images.unsplash.com/photo-1524368535928-5b5e00ddc76b?auto=format&fit=crop&w=800&q=85",
     ],
-    bio: "Exchange student hopping between rooftop acoustic gigs and weekend coastal trains.",
+    bio: "Exchange student hopping between rooftop acoustic gigs and weekend trips to Thasos.",
     detail:
       "Collecting indie festival wristbands and small-room gigs across Europe—say hi if you love live harmonies.",
     interests: ["Indie music", "Live music", "Travel", "Coffee"],
@@ -671,11 +671,11 @@ const people: Person[] = [
   },
   {
     id: "zoe",
-    name: "Zoe Carter",
-    username: "zoecarter",
-    email: "zoe.carter@example.com",
+    name: "Zoi Manoli",
+    username: "zoimanoli",
+    email: "zoi.manoli@example.com",
     age: 22,
-    location: "Barcelona",
+    location: "Xania",
     image:
       "https://images.unsplash.com/photo-1508214751196-bcfd4ca60f91?auto=format&fit=crop&w=800&q=85",
     photos: [
@@ -692,11 +692,11 @@ const people: Person[] = [
   },
   {
     id: "mateo",
-    name: "Mateo Silva",
-    username: "mateosilva",
-    email: "mateo.silva@example.com",
+    name: "Manolis Vrettos",
+    username: "manolisvrettos",
+    email: "manolis.vrettos@example.com",
     age: 27,
-    location: "Porto",
+    location: "Ioannina",
     image:
       "https://images.unsplash.com/photo-1522075469751-3a6694fb2f61?auto=format&fit=crop&w=800&q=85",
     photos: [
@@ -706,17 +706,17 @@ const people: Person[] = [
     ],
     bio: "Audio engineer crate-digging for nu-jazz records and late-night vinyl sets.",
     detail:
-      "Happiest in warm basement listening rooms, riverside food markets, or comparing favorite synthesizers.",
+      "Happiest in warm basement listening rooms, lakeside food markets, or comparing favorite synthesizers.",
     interests: ["Electronic music", "Jazz", "Nightlife", "Live music"],
     favoriteCategories: ["Nightlife", "Music & concerts"],
   },
   {
     id: "lena",
-    name: "Lena Becker",
-    username: "lenabecker",
-    email: "lena.becker@example.com",
+    name: "Lena Kourti",
+    username: "lenakourti",
+    email: "lena.kourti@example.com",
     age: 21,
-    location: "Riverton",
+    location: "Rethymno",
     image:
       "https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=800&q=85",
     photos: [
@@ -726,17 +726,17 @@ const people: Person[] = [
     ],
     bio: "Media undergrad looking for focused Pomodoro study buddies and courtyard film nights.",
     detail:
-      "Usually planted in Chapter House Café with headphones on, then sneaking out for Riverton indie shows.",
+      "Usually planted in a café by the Venetian harbour with headphones on, then sneaking out for Rethymno indie shows.",
     interests: ["Study groups", "Film", "Indie music", "Community events"],
     favoriteCategories: ["Study & learning", "Film & culture"],
   },
   {
     id: "devon",
-    name: "Devon Okafor",
-    username: "devonokafor",
-    email: "devon.okafor@example.com",
+    name: "Dimitris Alexiou",
+    username: "dimitrisalexiou",
+    email: "dimitris.alexiou@example.com",
     age: 26,
-    location: "London",
+    location: "Heraklion",
     image:
       "https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?auto=format&fit=crop&w=800&q=85",
     photos: [
@@ -2377,7 +2377,7 @@ function NotificationsScreen({
           <button className="notification-item unread" onClick={openMessages}>
             <img src={people[1].image} alt="" />
             <div>
-              <p><strong>Leo sent a new message.</strong></p>
+              <p><strong>{people[1].name.split(" ")[0]} sent a new message.</strong></p>
               <small>3 hrs ago · Messages</small>
             </div>
             <Icon name="chevron" />
@@ -3411,10 +3411,11 @@ function Explore({
     const baseList = recommended
       ? rankedPicks(availableEvents, eventMatchMap, Boolean(locationQuery.trim() || query.trim()))
       : availableEvents
+    const searchTerm = normalizeLookup(query)
     const matching = baseList.filter((event) => {
-      const matchesSearch = `${event.title} ${event.venue} ${event.category} ${event.location} ${event.date} ${event.tag}`
-        .toLowerCase()
-        .includes(query.trim().toLowerCase())
+      const matchesSearch = !searchTerm || normalizeLookup(
+        `${event.title} ${event.venue} ${event.category} ${event.location} ${event.date} ${event.tag}`,
+      ).includes(searchTerm)
       const matchesCategory =
         category === "All" || event.category === category
       const minimum = minPrice === "" ? 0 : Number(minPrice)
@@ -6477,7 +6478,7 @@ function readHosted(): EventItem[] {
 function readActivity(key: string, fallback: string[]): string[] {
   try {
     const ids = JSON.parse(safeGetLocalStorage(key) ?? "null")
-    return Array.isArray(ids) ? ids.filter(id => typeof id==="string") : fallback
+    return Array.isArray(ids) ? ids.filter(id => typeof id==="string").map(restoreEventId) : fallback
   } catch {
     return fallback
   }
@@ -6488,6 +6489,10 @@ function readRecord<T>(key:string):Record<string,T> {
     const data=JSON.parse(safeGetLocalStorage(key) || "{}")
     return data && typeof data==="object" && !Array.isArray(data) ? data : {}
   } catch {return {}}
+}
+
+function restoreEventKeys<T>(data: Record<string, T>) {
+  return Object.fromEntries(Object.entries(data).map(([id, value]) => [restoreEventId(id), value]))
 }
 
 type MatchRef = {personId:string;eventId:string;unread:boolean}
@@ -6513,8 +6518,8 @@ export default function App() {
 
 function Session({resume,switchTo}:{resume:boolean;switchTo:(email:string)=>void}) {
   const [screen, setScreen] = useState<Screen>(resume?"home":"welcome")
-  const [opinions,setOpinions]=useState<Opinions>(()=>readRecord("opinions"))
-  const [groups,setGroups]=useState<Record<string,string[]>>(()=>readRecord("groups"))
+  const [opinions,setOpinions]=useState<Opinions>(()=>restoreEventKeys(readRecord("opinions")))
+  const [groups,setGroups]=useState<Record<string,string[]>>(()=>restoreEventKeys(readRecord("groups")))
   useEffect(()=>{if(resume)safeSetLocalStorage("opinions",JSON.stringify(opinions))},[opinions,resume])
   useEffect(()=>{if(resume)safeSetLocalStorage("groups",JSON.stringify(groups))},[groups,resume])
   const [now,setNow]=useState(Date.now)
@@ -6525,7 +6530,15 @@ function Session({resume,switchTo}:{resume:boolean;switchTo:(email:string)=>void
     return ()=>{clearInterval(timer);window.removeEventListener("focus",tick)}
   },[])
   const [hosted,setHosted]=useState(readHosted)
-  const [stored]=useState(()=>readRecord<unknown>("conversations") as Partial<Conversations>)
+  const [stored]=useState(() => {
+    const data = readRecord<unknown>("conversations") as Partial<Conversations>
+    for (const match of data.matches ?? []) match.eventId = restoreEventId(match.eventId)
+    for (const refs of Object.values(data.shares ?? {})) {
+      for (const ref of refs) ref.eventId = restoreEventId(ref.eventId)
+    }
+    if (data.processed) data.processed = restoreEventKeys(data.processed)
+    return data
+  })
   const [matches,setMatches]=useState<MatchRef[]>(stored.matches??[])
   const [shares,setShares]=useState<Record<string,ShareRef[]>>(()=>{
     if(stored.shares)return stored.shares
@@ -6672,6 +6685,13 @@ function Session({resume,switchTo}:{resume:boolean;switchTo:(email:string)=>void
         safeGetLocalStorage("plug-user-profile") || "null",
       ) as (Partial<UserProfile> & { customCategory?: string }) | null
       if (stored) {
+        // Update only the original demo defaults, preserving edits and other accounts.
+        if (!namespace) {
+          if (stored.name === "Alex Morgan" || stored.name === "Alexandra Morgan")
+            stored.name = defaultUserProfile.name
+          if (stored.username === "alexmorgan") stored.username = defaultUserProfile.username
+          if (stored.location === "Riverton") stored.location = defaultUserProfile.location
+        }
         // Older demo profiles saved the bundled portrait as an inline WebP.
         const restorePhoto = (photo: string) => {
           if (namespace) return photo
@@ -6696,7 +6716,7 @@ function Session({resume,switchTo}:{resume:boolean;switchTo:(email:string)=>void
           discoverable: stored.discoverable,
           budget: stored.budget,
           preferredTime: stored.preferredTime,
-          name: !namespace && stored.name === "Alex Morgan" ? defaultUserProfile.name : stored.name || defaultUserProfile.name,
+          name: stored.name || defaultUserProfile.name,
           username: stored.username || defaultUserProfile.username,
           email: stored.email || defaultUserProfile.email,
           age:
