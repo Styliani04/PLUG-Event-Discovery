@@ -4,14 +4,19 @@ Team 75 · Stella Moumtzi (3220127) and Anais Farchat (3220280)
 
 Find an event you like, save it for later, or make plans with a friend. PLUG recommends events near you and can suggest a buddy for a specific event.
 
-**[Download the standalone app](https://github.com/Styliani04/PLUG-Event-Discovery/raw/refs/heads/main/index.html)** · [Navigation](#find-your-way-around) · [Recommendations](#how-event-recommendations-work) · [Planning](#save-attend-or-share-an-event) · [Buddies](#find-an-event-buddy) · [Hosting](#create-or-edit-an-event) · [Help](#quick-help) · [Models and data](#behind-the-scenes)
+**[Open PLUG on GitHub Pages](https://styliani04.github.io/PLUG-Event-Discovery/)** · [Download the standalone app](https://github.com/Styliani04/PLUG-Event-Discovery/raw/refs/heads/main/index.html)
+
+[Navigation](#find-your-way-around) · [Recommendations](#how-event-recommendations-work) · [Planning](#save-attend-or-share-an-event) · [Buddies](#find-an-event-buddy) · [Hosting](#create-or-edit-an-event) · [Help](#quick-help) · [Models and data](#behind-the-scenes)
 
 ## Get started
 
-1. Download **index.html** using the link above. You can also open [index.html](./index.html) on GitHub and select **Download raw file**. If you have the project ZIP, extract it first.
-2. Open the downloaded file in your browser. The app and both trained models run inside this file. You can skip the developer setup.
-3. Choose **Log in → Continue with demo profile** to explore as Alexandra Papadopoulou, a fictional user in Athens. You can skip the password field for this option. Or choose **Plug me in** on the welcome screen to create your own local profile.
-4. Tap **Explore → Recommended**. Open the top pick, read why it matched, and tap **Save**. Use the back arrow, then open **Profile** and scroll down to **Saved** to find it again.
+1. [Open PLUG](https://styliani04.github.io/PLUG-Event-Discovery/) on your phone or computer. The app and both models run in your browser without any installation.
+2. Choose **Log in → Continue with demo profile** to explore as Alexandra Papadopoulou, a fictional user in Athens. You can skip the password field for this option. Or choose **Plug me in** on the welcome screen to create your own local profile.
+3. Tap **Explore → Recommended**. Open the top pick, read why it matched, and tap **Save**. Use the back arrow, then open **Profile** and scroll down to **Saved** to find it again.
+
+**On iPhone**, open the live link in Safari. To add a shortcut, tap **Share → Add to Home Screen → Add**.
+
+**Prefer a local copy?** Download the standalone app using the link above, or extract the project ZIP and open `index.html` in your browser. The live site and the downloaded file keep separate profiles and saved plans.
 
 ### Explore Greece
 
