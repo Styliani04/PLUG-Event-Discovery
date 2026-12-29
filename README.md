@@ -46,6 +46,21 @@ PLUG starts with events in your profile’s city or district. It leaves out even
 | **More picks for you** | The remaining eligible events with a score of **40% or higher**. Each shows its percentage. If none qualify, tap **Browse all events**. |
 | **All events** | Every current listing, including lower matches, other cities, dismissed events and events you’ve joined or created. This view and the details you open from it hide match percentages. |
 
+### How profile preferences and Explore filters work together
+
+**Your profile influences match scores. Explore filters decide which events you see.** Applying a filter leaves your saved preferences and the match percentages unchanged.
+
+Set your usual **Event budget** under **Profile → Edit → Recommendation preferences**. PLUG lowers the score of events over that budget, but a strong match can still appear. For a strict price limit, tap the sliders in **Explore** and enter a maximum under **Price range → Max**. Leave **Min** empty to include free events.
+
+| Profile budget | Explore Max | What you’ll see |
+| --- | --- | --- |
+| Free | €5 | Free events and events up to €5 can appear. Paid events still score lower than they would with a higher profile budget. |
+| Up to €10 | €0 | Only free events can appear. Even a €5 event with a 99% match is hidden. |
+
+The same applies to interests. If you like music but select **Sports** in Explore, you’ll see only sports events. Your music preferences still contribute to each match score.
+
+**Recommended** filters the picks that already qualify. If you want every listing that fits your filters, switch to **All events**. Tap **Clear Filters** to remove the price limit and reset the search, category, date and location.
+
 ### What does a match percentage mean?
 
 A **75% match** means the model estimates a 75% chance of a save or an **I'm going** action for a profile like yours in the simulation. The model learned from synthetic activity. It cannot tell you whether you’ll enjoy the event or whether tickets are available.
@@ -70,7 +85,7 @@ For example, suppose these are the only four eligible events near you.
 ### Personalize your picks
 
 - **Try a different city.** Open **Profile → Edit**, change **City** from Athens to Thessaloniki, tap **Done**, and return to **Explore → Recommended**. Compare the venues and reasons for the top pick. Change the city back whenever you like.
-- **Set a preference or a strict limit.** Under **Profile → Edit → Recommendation preferences**, set **Event budget** and **Start time** to influence ranking. If you only want events up to €15, open the Explore filters and enter `15` in **Price range → Max**. Set it to `0` for free events.
+- **Set your usual budget and start time.** Open **Profile → Edit → Recommendation preferences**. For a one-time price limit, use [Explore filters](#how-profile-preferences-and-explore-filters-work-together).
 - **Hide or restore a suggestion.** Open an event and tap **Not interested**. To undo it, find the event in **All events**, open it and tap **Restore recommendations**.
 - **Rate past plans.** In **Profile → Event history**, open an event you attended. One or two stars count as negative feedback, three as neutral, and four or five as positive. The model uses the stars to rank similar events. Your written review stays private to the local profile.
 
